@@ -1,0 +1,46 @@
+{
+    "planKey": "b4961b0c-70eb-467d-a3b1-8f7e689cce5d",
+    "lifeCycleStatus": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+    "scale": 1000,
+    "geographicalArea": {
+        "srid": "3067",
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+                [
+                    [
+                        83187.578793538225,
+                        6674265.57607629802078
+                    ],
+                    [
+                        83187.578793538225,
+                        6674430.383263744413853
+                    ],
+                    [
+                        83432.873212063714163,
+                        6674430.383263744413853
+                    ],
+                    [
+                        83432.873212063714163,
+                        6674265.57607629802078
+                    ],
+                    [
+                        83187.578793538225,
+                        6674265.57607629802078
+                    ]
+                ]
+            ]
+        }
+    },
+    "planCancellationInfos": [
+        {
+            "planCancellationInfoKey": "12eb4d1d-1e75-438e-b945-ca2cbc8a7bb9",
+            "cancelledPlanUri": "https://uri.rakennetunymparistontietojarjestelma.fi/plan/eba4628e-8364-45f6-9773-120d53538b0b",
+            "cancelsEntirePlan": false
+        }
+    ],
+    "periodOfValidity": {
+        "begin": "2025-11-13"
+    },
+    "approvalDate": "2025-03-17"
+}

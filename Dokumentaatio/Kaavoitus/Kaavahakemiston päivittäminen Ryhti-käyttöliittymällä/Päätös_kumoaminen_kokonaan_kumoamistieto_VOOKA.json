@@ -1,0 +1,9 @@
+{
+"planCancellationInfos": [
+    {
+        "planCancellationInfoKey": "7c9c55e0-efb4-4bb2-b947-e289e8ee11f4",
+        "cancelledPlanUri": "https://uri.rakennetunymparistontietojarjestelma.fi/plan/721e0e6d-ea2d-47c4-b8b0-45a52db9599a",
+        "cancelsEntirePlan": true
+    }
+]
+}
