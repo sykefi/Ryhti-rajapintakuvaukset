@@ -1,0 +1,99 @@
+{
+  "permanentPlanIdentifier": "YK-001619",
+  "planType": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/23",
+  "name": {
+    "fin": "SYKE --19.10.2026 YK VOOKA-testi2",
+    "swe": "",
+    "smn": "",
+    "sms": "",
+    "sme": "",
+    "eng": ""
+  },
+  "timeOfInitiation": "2022-09-07",
+  "description": {
+    "fin": "vooka 04",
+    "swe": "string",
+    "smn": "string",
+    "sms": "string",
+    "sme": "string",
+    "eng": "string"
+  },
+  "producerPlanIdentifier": "string",
+  "caseIdentifiers": [
+    "string"
+  ],
+  "recordNumbers": [
+    "string"
+  ],
+  "administrativeAreaIdentifiers": [
+    "170"
+  ],
+  "digitalOrigin": "http://uri.suomi.fi/codelist/rytj/RY_DigitaalinenAlkupera/code/04",
+  "planMatterPhases": [
+    {
+      "planMatterPhaseKey": "ee0d916a-fa68-4735-9e07-ba34536bda6c",
+      "lifeCycleStatus": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+      "geographicalArea": {
+        "srid": "3067",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                93860.22339152143104,
+                6673672.569792358204722
+              ],
+              [
+                93860.22339152143104,
+                6674267.229829245246947
+              ],
+              [
+                94555.03669777943287,
+                6674267.229829245246947
+              ],
+              [
+                94555.03669777943287,
+                6673672.569792358204722
+              ],
+              [
+                93860.22339152143104,
+                6673672.569792358204722
+              ]
+            ]
+          ]
+        }
+      },
+      "planDecision": {
+        "planDecisionKey": "9498c3a7-a55e-4b5c-8dd0-0432a673787f",
+        "name": "http://uri.suomi.fi/codelist/rytj/kaavpaatnimi/code/12",
+        "decisionDate": "2026-01-01",
+        "dateOfDecision": "2026-01-01",
+        "typeOfDecisionMaker": "http://uri.suomi.fi/codelist/rytj/PaatoksenTekija/code/02",
+        "decisionIdentifier": "string",
+        "plans": [
+          {
+            "planKey": "17db1fe2-2dd9-44d9-8cc1-7b1f9748e208",
+            "lifeCycleStatus": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+            "legalEffectOfLocalMasterPlans": [
+              "http://uri.suomi.fi/codelist/rytj/oikeusvaik_YK/code/1"
+            ],
+            "scale": 10000,
+            "geographicalArea": {
+              "srid": "3067",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [ [ [ 93860.22339152143104, 6673672.569792358204722 ], [ 93860.22339152143104, 6674267.229829245246947 ], [ 94555.03669777943287, 6674267.229829245246947 ], [ 94555.03669777943287, 6673672.569792358204722 ], [ 93860.22339152143104, 6673672.569792358204722 ] ] ]
+              }
+            },
+            "planDescription": "string",
+            "periodOfValidity": {
+              "begin": "2026-01-10"
+            },
+            "approvalDate": "2026-01-01"
+          }
+        ],
+        "dateOfValidity": "2026-01-10"
+      }
+    }
+  ]
+}
