@@ -1,0 +1,73 @@
+{
+  "permanentPlanIdentifier": "AK-006893",
+  "planType": "http://uri.suomi.fi/codelist/rytj/RY_Kaavalaji/code/31",
+  "name": {
+    "fin": "SYKE --19.10.2026 AK VOOKA",
+    "swe": "",
+    "smn": "",
+    "sms": "",
+    "sme": "",
+    "eng": ""
+  },
+  "timeOfInitiation": "2022-09-07",
+  "description": {
+    "fin": "suomi",
+    "swe": "xxxxx",
+    "smn": "yyyyy",
+    "sms": "string",
+    "sme": "string",
+    "eng": "string"
+  },
+  "producerPlanIdentifier": "string",
+  "caseIdentifiers": [
+    "12345678"
+  ],
+  "recordNumbers": [
+    "diaarinumerot"
+  ],
+  "administrativeAreaIdentifiers": [
+    "170"
+  ],
+  "digitalOrigin": "http://uri.suomi.fi/codelist/rytj/RY_DigitaalinenAlkupera/code/04",
+  "planMatterPhases": [
+    {
+      "planMatterPhaseKey": "1aa96131-3594-4a3f-84a3-4e5355cc0f0c",
+      "lifeCycleStatus": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+      "geographicalArea": {
+        "srid": "3067",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [ [ [ 93860.22339152143104, 6673672.569792358204722 ], [ 93860.22339152143104, 6674267.229829245246947 ], [ 94555.03669777943287, 6674267.229829245246947 ], [ 94555.03669777943287, 6673672.569792358204722 ], [ 93860.22339152143104, 6673672.569792358204722 ] ] ]
+        }
+      },
+      "planDecision": {
+        "planDecisionKey": "8bcda554-1d2c-48db-9a6d-16f445c2d39e",
+        "name": "http://uri.suomi.fi/codelist/rytj/kaavpaatnimi/code/11A",
+        "decisionDate": "2025-12-08",
+        "dateOfDecision": "2025-12-08",
+        "typeOfDecisionMaker": "http://uri.suomi.fi/codelist/rytj/PaatoksenTekija/code/02",
+        "decisionIdentifier": "string",
+        "plans": [
+          {
+            "planKey": "cc283973-5dee-4488-bfb7-606fa21ad083",
+            "lifeCycleStatus": "http://uri.suomi.fi/codelist/rytj/kaavaelinkaari/code/13",
+            "scale": 1000,
+            "geographicalArea": {
+              "srid": "3067",
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [ [ [ 93860.22339152143104, 6673672.569792358204722 ], [ 93860.22339152143104, 6674267.229829245246947 ], [ 94555.03669777943287, 6674267.229829245246947 ], [ 94555.03669777943287, 6673672.569792358204722 ], [ 93860.22339152143104, 6673672.569792358204722 ] ] ]
+              }
+            },
+            "planDescription": "string",
+            "periodOfValidity": {
+              "begin": "2025-12-12"
+            },
+            "approvalDate": "2025-12-08"
+          }
+        ],
+        "dateOfValidity": "2025-12-13"
+      }
+    }
+  ]
+}
