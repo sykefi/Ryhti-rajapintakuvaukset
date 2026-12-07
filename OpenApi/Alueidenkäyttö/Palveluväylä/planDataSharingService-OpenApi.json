@@ -983,8 +983,6 @@
       },
       "MotherProperty": {
         "required": [
-          "containedArea",
-          "fullyIncluded",
           "motherPropertyKey"
         ],
         "type": "object",
@@ -1011,11 +1009,8 @@
                 "$ref": "#/components/schemas/PositiveNumericValue"
               }
             ],
-            "description": "Sisältyvä pinta-ala"
-          },
-          "fullyIncluded": {
-            "type": "boolean",
-            "description": "Sisältyy kokonaan"
+            "description": "Sisältyvä pinta-ala",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -1844,6 +1839,15 @@
               "type": "string"
             }
           },
+          "areaReservationTitle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LanguageString"
+              }
+            ],
+            "description": "Lokalisoitu merkkijono-luokka eri kielille. Lisää vähintään yksi kieli.",
+            "nullable": true
+          },
           "areaReservationLetterIdentifier": {
             "type": "string"
           },
@@ -1862,19 +1866,6 @@
             "items": {
               "$ref": "#/components/schemas/RelatedPlan"
             }
-          },
-          "relationToBasicProperty": {
-            "type": "string",
-            "nullable": true
-          },
-          "verticalLimit": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DecimalRange"
-              }
-            ],
-            "description": "Desimaaliarvoväli",
-            "nullable": true
           },
           "upToDateAreaReservation": {
             "type": "array",
