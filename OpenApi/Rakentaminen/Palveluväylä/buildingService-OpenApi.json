@@ -8342,7 +8342,6 @@
           "b4ProductReplacements",
           "b6EnergyUse",
           "buildingSiteCarbonFootprintKey",
-          "buildingSiteKey",
           "c1Demolition",
           "c2TransportOfDemolitionWaste",
           "c3TreatmentOfDemolitionWaste",
@@ -8409,7 +8408,8 @@
           },
           "buildingSiteKey": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -8419,7 +8419,6 @@
         "required": [
           "amountOfReusableMaterial",
           "buildingSiteCarbonHandprintKey",
-          "buildingSiteKey",
           "carbonation",
           "carbonStorageEffectOfProducts",
           "excessRenewableEnergy",
@@ -8453,7 +8452,8 @@
           },
           "buildingSiteKey": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -13042,7 +13042,6 @@
           "buildingSiteCarbonFootprint": {
             "required": [
               "buildingSiteCarbonFootprintKey",
-              "buildingSiteKey",
               "a1_A3ManufacturingOfBuildingProducts",
               "a4Transports",
               "a5ConstructionSiteOperations",
@@ -13067,7 +13066,6 @@
           "buildingSiteCarbonHandprint": {
             "required": [
               "buildingSiteCarbonHandprintKey",
-              "buildingSiteKey",
               "carbonation",
               "recycling",
               "carbonStorageEffectOfProducts",
@@ -13124,7 +13122,6 @@
           "buildingSiteCarbonFootprint": {
             "required": [
               "buildingSiteCarbonFootprintKey",
-              "buildingSiteKey",
               "a1_A3ManufacturingOfBuildingProducts",
               "a4Transports",
               "a5ConstructionSiteOperations",
@@ -13149,7 +13146,6 @@
           "buildingSiteCarbonHandprint": {
             "required": [
               "buildingSiteCarbonHandprintKey",
-              "buildingSiteKey",
               "carbonation",
               "recycling",
               "carbonStorageEffectOfProducts",
@@ -24722,7 +24718,7 @@
           "geometryData3d": {
             "minLength": 1,
             "type": "string",
-            "description": "3d-geometria wkt-string"
+            "description": "3d-geometria wkt-string (POLYHEDRALSURFACE Z)"
           }
         },
         "additionalProperties": false
