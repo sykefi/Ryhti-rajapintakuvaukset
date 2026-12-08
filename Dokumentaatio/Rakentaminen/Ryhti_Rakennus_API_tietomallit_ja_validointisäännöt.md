@@ -162,7 +162,7 @@ Englanninkielinen nimi: buildingPermitIssue
 | Jatkoaikapäätös                                                             | extensionDecision         | [Jatkoaikapäätös](#110-jatkoaikapäätös)                                                          | 0..\*  | ?    | e   |
 | Muutoslupa                                                                  | changePermit              | [Muutoslupa](#111-muutoslupa)                                                                    | 0..\*  | ?    | e   |
 | Rakennuspaikka                                                              | buildingSite              | [Rakennuspaikka](#113-rakennuspaikka)                                                            | 1      | k    | k   |
-| Rakentamistoimenpide                                                        | constructionAction        | [RakentamisToimenpide](#114-rakentamistoimenpide)                                                | 1..\*  | ?    | k   |
+| Rakentamistoimenpide                                                        | constructionAction        | [RakentamisToimenpide](#114-rakentamistoimenpide)                                                | 0..\*  | ?    | k   |
 | [Liiteasiakirja](https://iri.suomi.fi/model/raklu/liiteasiakirja)           | attachment                | [Rakennusvalvonnan liiteasiakirja](#162-rakennusvalvonnan-liiteasiakirja)                        | 0..\*  | e    | e   |
 | Rakentamishanke                                                             | constructionProject         | [Rakentamishanke](#116-rakentamishanke)                                                          | 0..1   | ?    | e   |
 | Päivityksen laji                                                            | updateType                  | [Päivitystapahtuman laji](http://uri.suomi.fi/codelist/rytj/paivityksenlaji)                     | 0..1   | ?    | 0   |
@@ -179,11 +179,11 @@ Englanninkielinen nimi: buildingPermitIssue
 - decision: Pakollinen myös updateType = 02 -päivityksessä (Muutoksenhaku). Päivityksessä lupa-asia ja sen alatiedot validoidaan kohdan pakollisuuksien ja ehtojen mukaisesti.
 - extensionDecision: Päivityksessä pakollinen, kun updateType = 03. Ei sallittu sijoittamislupa-asiassa (vain lupa-rajapinta; DVV:n lupa-asiassa ei tätä rajoitusta).
 - changePermit: Päivityksessä pakollinen, kun updateType = 05. Ei sallittu sijoittamislupa-asiassa (vain lupa-rajapinta; DVV:n lupa-asiassa ei tätä rajoitusta).
-- constructionAction: Ei sallittu, kun asia on sijoittamislupa-asia (Lupatyyppi 02/04 ja sijoittamislupakohde annettu); muuten 1..\*. DVV:n lupa-asiassa aina pakollinen. Pelkkä purkaminen (05 tai 06 ainoana toimenpiteenä) ei ole sallittu uudessa lupa-asiassa. DVV:n lupa-asiassa sallitaan vain toimenpiteet 01–04.
+- constructionAction: Sijoittamislupa-asiassa (Lupatyyppi 02/04) täsmälleen toisen listoista constructionAction ja locationPermitObject on oltava epätyhjä (`quality__req_permitIssue_locationPermit_targets`). Muissa lupa-asioissa constructionAction on pakollinen (1..\*), myös DVV:n lupa-asiassa. Annetut rakentamistoimenpiteet alitietoineen, hankeviitteiden kohteet ja päivityksen UUID-tunnukset validoidaan myös sijoittamislupa-asiassa. Pelkkä purkaminen (05 tai 06 ainoana toimenpiteenä) ei ole sallittu uudessa rakentamislupa-asiassa, ei myöskään sijoittamislupa-asiassa. DVV:n lupa-asiassa sallitaan vain toimenpiteet 01–04.
 - constructionProject: Pakollinen päivityksessä, kun updateType = 02 (Muutoksenhaku) tai 04 (katselmus); muulloin valinnainen (`quality__req_building_permit_issue_construction_project`). Tietojen rakenne on kohdassa [1.16](#116-rakentamishanke). DVV:n lupa-asiassa ei pakollinen.
 - updateType: Uudessa lupa-asiassa ei sallittu, päivityksessä pakollinen. DVV:n lupa-asiassa ei sallittu.
 - updateDescription: Pakollinen, kun updateType = 01; ei sallittu ilman updateType-arvoa. DVV:n lupa-asiassa ei sallittu.
-- locationPermitObject: Vain kun päätöksen Lupatyyppi on 02 tai 04. DVV:n lupa-asiassa ei sallittu.
+- locationPermitObject: Sallittu vain, kun päätöksen Lupatyyppi on 02 tai 04. Sijoittamislupa-asiassa joko locationPermitObject- tai constructionAction-listassa on oltava vähintään yksi alkio, mutta ei molemmissa. Jos molemmat ovat epätyhjiä tai kumpikin puuttuu, on null tai on tyhjä, palautetaan virhe 422 (`quality__req_permitIssue_locationPermit_targets`). Sääntö koskee sekä uutta lupa-asiaa että päivitystä. DVV:n lupa-asiassa ei sallittu.
 - attachment: Sallitut tiedostomuodot ovat PDF ja TIFF.
 
 ## 1.3. RakennuskohdeAsia
@@ -202,8 +202,9 @@ Englanninkielinen nimi: buildingObjectIssue
 
 - buildingObjectIssueKey: Ei saa olla jo käytössä; myös päivityksessä (toimenpiteen laji 09) käytetään uutta avainta. Päivityksen (PUT) polussa annettavan tunnuksen tulee täsmätä pyynnön runkon buildingObjectIssueKey-arvoon (`quality__req_path_body_identifier_mismatch`).
 - municipalityNumber: 3 numeroa, ei 000. Kirjoitusoikeus kunnan rakennustietoihin vaaditaan.
-- buildingSite: Ehdollinen: pakollinen, kun rakennuksella on ilmastoselvityksen hiilijalanjälki/-kädenjälki tai rakennustuoteluettelo; viitatun rakennuspaikan tulee olla samassa pyynnössä. Annettaessa pakollisia ovat buildingSiteKey, stormWaterTreatmentType, buildingSiteAddress, statusOfPlan ja tenure (ks. kohta 1.13).
-- constructionAction: toimenpiteenLaji 01 uudessa ja 09 päivityksessä. buildingObjectChange ja areaUndergoingChanges eivät ole sallittuja. descriptionOfAction on pakollinen. Vain valmis-kohde sallitaan (finishedBuilding / finishedStructure / finishedAreaToBeBuiltForSpecificActivities); täsmälleen yksi pakollinen. building, structure ja areaToBeBuiltForSpecificActivities eivät ole sallittuja.
+- buildingSite: Valinnainen, paitsi kun rakennuksella on rakennustuoteluettelo. Kun buildingSite annetaan, ilmastoselvityksen rakennuspaikan hiilijalanjäljessä ja hiilikädenjäljessä on annettava sama buildingSiteKey kuin rakennuspaikalla (ks. kohdat 1.72 ja 1.73).- constructionAction: toimenpiteenLaji 01 uudessa ja 09 päivityksessä. Vain valmis-kohde sallitaan (finishedBuilding / finishedStructure / finishedAreaToBeBuiltForSpecificActivities); täsmälleen yksi pakollinen ja sen buildingObjectType on 2. building, structure ja areaToBeBuiltForSpecificActivities eivät ole sallittuja.
+- Toimenpiteen buildingObjectChange, areaUndergoingChanges, renovationRate, dvvPermitIdentifier ja expiryDate eivät ole sallittuja. renovation voi puuttua tai olla false, mutta ei true. Tyhjä dvvPermitIdentifier ei ole sallittu. descriptionOfAction, startDate, commissioningDate, businessConstruction ja changeType ovat valinnaisia. completionDate on aina pakollinen ja statusOfConstructionAction on aina 5. reasonForDemolition on valinnainen vain lajilla 09; muut toimenpiteen säännöt ks. [1.14](#114-rakentamistoimenpide).
+- Lajilla 01 rakennuksen tai rakennelman pysyvää tunnusta tai alueen areaToBeBuiltForSpecificActivitiesKey-avainta ei saa olla jo käytössä. Lajilla 09 kohteen tulee löytyä tallennettuna avaimella ja rakennuksen tai rakennelman osalta myös samalla pysyvällä tunnuksella. Tallennetun kohteen buildingObjectType on oltava 2 (`quality__req_buildingObject_put_exist`).
 - attachment: Sallitut tiedostomuodot ovat PDF ja TIFF.
 
 ## 1.4. DVV:n lupaAsia
@@ -290,7 +291,7 @@ Englanninkielinen nimi: decision
 | RakennustyötAloitettavaJatkoaAsti                                                                             | constructionToBeStartedByExtension   | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/)                            | 0..1   | ?    | e   |
 | [RakennustyötValmistuttavaJatkoaAsti](https://iri.suomi.fi/model/raklu/jatkoajanpaivamaara)                   | constructionToBeCompletedByExtension | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/)                            | 0..1   | ?    | e   |
 | [HankkeeseenRyhtyvä](https://iri.suomi.fi/model/raklu/rakentamishankkeeseenryhtyva-1)                         | engagingParty                        | hankkeeseenRyhtyvä                                                                               | 1..\*  | k    | e   |
-| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 0..1   | e    | e   |
+| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 1      | k    | k   |
 
 **Ehto/huomio**
 
@@ -301,12 +302,12 @@ Englanninkielinen nimi: decision
 - publicNoticeDate: DVV:n lupa-asiassa pakollinen vain, kun decisionDate on annettu.
 - decisionDocument: Vain PDF tai TIFF; ks. kohta 1.62. DVV:n lupa-asiassa validoidaan vain, kun annettu.
 - decisionMakerType: Koodi 01 tai 02. decisionMakerFirstName on pakollinen, kun decisionMakerType = 01 (Viranhaltija); sääntö koskee myös DVV:n lupa-asiaa.
-- permitApplicationType: Koodit 01–04. Kun Lupatyyppi on 02 tai 04 ja sijoittamislupakohde on annettu, rakennustöiden päivämäärät eivät ole pakollisia (ks. myös kohta 1.2).
+- permitApplicationType: Koodit 01–04. Kun Lupatyyppi on 02 tai 04, rakennustöiden päivämäärät eivät ole pakollisia riippumatta siitä, annetaanko sijoittamislupakohteita vai rakentamistoimenpiteitä (ks. myös kohta 1.2).
 - constructionToBeStartedBy ja constructionToBeCompletedBy: Pakollisia, paitsi sijoittamislupa-asiassa tai kun updateType = 02. Aloitettava ≥ decisionDate; valmistuttava ≥ aloitettava. Tulevaisuuden päivämäärät sallitaan.
 - constructionToBeStartedByExtension ja constructionToBeCompletedByExtension: Päivityksessä updateType = 03 (ei sijoittamislupa-asiassa) vähintään toinen pakollinen. Suhdetta alkuperäisiin päivämääriin ei validoida.
 - engagingParty: Aina vähintään yksi, myös kun updateType = 02 ja sijoittamislupa-asiassa. Elementtisäännöt ks. kohta 1.23.
 - relatedPermit: Jokaisen tunnuksen tulee löytyä Ryhdistä (lupa-rajapinta).
-- relatedApplication: Ei pakollinen. Jos annettu, tulee vastata saman pyynnön hakemuksen permitApplicationKey-arvoa (`quality__req_decision_relatedApplication`); sääntö koskee myös jatkoaikapäätöksiä ja muutoslupia.
+- relatedApplication: Pakollinen myös DVV:n lupa-asiassa. Tulee vastata saman pyynnön hakemuksen permitApplicationKey-arvoa (`quality__req_decision_relatedApplication`); sääntö koskee myös jatkoaikapäätöksiä ja muutoslupia.
 
 ## 1.7. Lupamääräys
 
@@ -389,12 +390,12 @@ Englanninkielinen nimi: extensionDecision
 | [PäättäjänLaji](https://iri.suomi.fi/model/raklu/paattajanlaji)                                            | decisionMakerType        | [Päätöksentekijä](http://uri.suomi.fi/codelist/rytj/PaatoksenTekija)                             | 1      | k    | e   |
 | päättäjänEtunimi                                                                                           | decisionMakerFirstName   | [CharacterString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#CharacterString) | 0..1   | ?    | ?   |
 | päättäjänNimi                                                                                              | decisionMakerName        | [LanguageString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#LanguageString)   | 1      | k    | e   |
-| liittyväHakemus                                                                                            | relatedApplication       | uuid                                                                                             | 0..1   | e    | e   |
+| liittyväHakemus                                                                                            | relatedApplication       | uuid                                                                                             | 1      | k    | k   |
 
 **Ehto/huomio**
 
 - Jaetut säännöt: ks. kohdat 1.2 ja 1.6. Jatkoaikapäätöksellä ei ole kenttiä permitApplicationType, constructionToBeStartedBy, constructionToBeCompletedBy, constructionToBeStartedByExtension, constructionToBeCompletedByExtension eikä engagingParty; ne kuuluvat vain rakentamislupapäätökseen (kohta 1.6).
-- Käyttö: extensionDecision on käytettävissä rakentamislupa-, purkamislupa- ja maisematyölupa-asiassa. Rakentamislupa-asiassa, jossa on sijoittamislupakohde, extensionDecision ei ole sallittu.
+- Käyttö: extensionDecision on käytettävissä rakentamislupa-, purkamislupa- ja maisematyölupa-asiassa. Sijoittamislupa-asiassa (Lupatyyppi 02/04) extensionDecision ei ole sallittu riippumatta siitä, annetaanko sijoittamislupakohteita vai rakentamistoimenpiteitä.
 - Päivityksessä updateType = 03 (Jatkoaika): vähintään yksi extensionDecision on pakollinen (ei sijoittamislupa-asiassa). Purkamislupa-asiassa updateType-arvoon perustuvaa pakollisuutta ei validoida (ks. kohta [1.86](#186-purkamislupaasia)).
 - lifeCycleState: Arvo 11 (Myönnetty) tai 12 (Evätty). Päivityksessä updateType = 02: 2 (Kumottu), 4 (Valitettu), 11 tai 12. Päivityksessä updateType = 01 kelpaavat myös muut koodit 2, 3, 4, 11 ja 12. DVV:n lupa-asiassa aina 11 tai 12.
 - decisionDate: Ei tulevaisuudessa. Ei aikaisempi kuin liittyvän hakemuksen (relatedApplication) vastaanottoaika dateOfReception (`quality__req_decision_decisionDate_not_before_application_dateOfReception`). dateOfDecision ≥ decisionDate. dateOfValidityOfDecision ≥ dateOfDecision. publicNoticeDate ≥ decisionDate. DVV:n lupa-asiassa säännöt validoidaan vain, kun vertailtavat arvot on annettu. Jatkoaikapäätöksen päivämääriä ei verrata rakentamislupapäätöksen päivämääriin.
@@ -402,7 +403,7 @@ Englanninkielinen nimi: extensionDecision
 - publicNoticeDate: DVV:n lupa-asiassa pakollinen vain, kun decisionDate on annettu.
 - decisionDocument: Vain PDF tai TIFF; ks. kohta 1.62. DVV:n lupa-asiassa validoidaan vain, kun annettu.
 - decisionMakerType: Koodi 01 tai 02. decisionMakerFirstName on pakollinen, kun decisionMakerType = 01 (Viranhaltija); sääntö koskee myös DVV:n lupa-asiaa.
-- relatedApplication: Ei pakollinen. Jos annettu, tulee vastata saman pyynnön hakemuksen avainta (esim. rakentamislupahakemuksen permitApplicationKey).
+- relatedApplication: Pakollinen myös DVV:n lupa-asiassa. Tulee vastata saman pyynnön hakemuksen avainta (esim. rakentamislupahakemuksen permitApplicationKey).
 - DVV:n lupa-asiassa decision on pakollinen, kun extensionDecision on annettu (ks. kohta 1.4).
 - Päivityksessä poisjätetty alkio poistetaan. Ei taulukkotason sääntöjä (vähimmäismäärä, avaimen ainutkertaisuus validoinnissa); avaimen ainutkertaisuus perustuu vain tietokannan indeksiin.
 
@@ -428,7 +429,7 @@ Englanninkielinen nimi: changePermit
 | [PäättäjänLaji](https://iri.suomi.fi/model/raklu/paattajanlaji)                                            | decisionMakerType        | [Päätöksentekijä](http://uri.suomi.fi/codelist/rytj/PaatoksenTekija)                             | 1      | k    | e   |
 | päättäjänEtunimi                                                                                           | decisionMakerFirstName   | [CharacterString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#CharacterString) | 0..1   | ?    | ?   |
 | päättäjänNimi                                                                                              | decisionMakerName        | [LanguageString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#LanguageString)   | 1      | k    | e   |
-| liittyväHakemus                                                                                            | relatedApplication       | uuid                                                                                             | 0..1   | e    | e   |
+| liittyväHakemus                                                                                            | relatedApplication       | uuid                                                                                             | 1      | k    | k   |
 
 **Ehto/huomio**
 
@@ -440,7 +441,7 @@ Englanninkielinen nimi: changePermit
 - publicNoticeDate: DVV:n lupa-asiassa pakollinen vain, kun decisionDate on annettu.
 - decisionMakerType: Koodi 01 tai 02. decisionMakerFirstName on pakollinen, kun decisionMakerType = 01 (Viranhaltija); sääntö koskee myös DVV:n lupa-asiaa.
 - relatedPermit: Olemassaolo tarkistetaan rakentamislupa- ja maisematyölupa-asiassa, ei purkamislupa-asiassa eikä DVV:n lupa-asiassa.
-- relatedApplication: Ei pakollinen. Jos annettu, tulee vastata saman pyynnön hakemuksen avainta.
+- relatedApplication: Pakollinen myös DVV:n lupa-asiassa. Tulee vastata saman pyynnön hakemuksen avainta.
 - DVV:n lupa-asiassa pelkkä changePermit ei vaadi decision-kenttää; vain extensionDecision vaatii (ks. kohta 1.4).
 - Päivityksessä poisjätetty alkio poistetaan. Ei taulukkotason sääntöjä (vähimmäismäärä, avaimen ainutkertaisuus validoinnissa); avaimen ainutkertaisuus perustuu vain tietokannan indeksiin.
 
@@ -490,7 +491,7 @@ Englanninkielinen nimi: buildingSite
 
 **Ehto/huomio**
 
-- Rakennuspaikka on pakollinen rakentamis-, purkamis-, maisematyö- ja poikkeamislupa-asiassa sekä DVV:n lupa-asiassa. RakennuskohdeAsiassa se on valinnainen, mutta pakollinen, kun rakennuksella on ilmastoselvityksen hiilijalanjälki/-kädenjälki tai rakennustuoteluettelo (ks. kohta 1.3). Lupa-sarake koskee kaikkia lupa-asioita. Rakennuspaikka validoidaan päivitystapahtuman lajista riippumatta.
+- Rakennuspaikka on pakollinen rakentamis-, purkamis-, maisematyö- ja poikkeamislupa-asiassa sekä DVV:n lupa-asiassa. RakennuskohdeAsiassa se on valinnainen, paitsi kun rakennuksella on rakennustuoteluettelo (ks. kohta 1.3). Lupa-sarake koskee kaikkia lupa-asioita. Rakennuspaikka validoidaan päivitystapahtuman lajista riippumatta.
 - buildingSiteKey: Ei tyhjä uuid. Lupa-asian päivityksessä (PUT) käytetään luonnin avainta. RakennuskohdeAsiassa jokainen lähetys, myös toimenpiteen laji 09, luo uuden rakennuspaikan, joten avaimen on oltava uusi (jo käytetty: 422 `lifecycle__req_class_key_already_exists`).
 - name, description: Vähintään yhden kielen arvo ei-tyhjä (`quality__req_languagestring_not_empty`).
 - geometry: Kaikki tyypit paitsi 3D (täydentävä dokumentti 6.8). Virhekoodit: `quality__req_geom_invalid_parse`, `quality__req_geom_is_valid_detail`, `quality__req_geom_is_simple_detail`, `quality__req_geom_outofbounds_finland`, `quality__req_geom_coord_system_not_allowed`, `quality__req_geom_secondary_coordinates_not_allowed`, `quality__req_geom_2d_z_value_not_allowed`.
@@ -500,7 +501,7 @@ Englanninkielinen nimi: buildingSite
 - spatialPlan: Vapaa merkkijono, ei validointia.
 - statusOfPlan: Koodit 01–09. Pakollinen paitsi poikkeamislupa-asiassa ja purkamislupa-asiassa, kun toimenpiteen laji on 05 (`quality__req_buildingSite_StatusOfPlan_mandatory`). Koodit 02–04 eivät kelpaa uudessa rakentamislupa- ja purkamislupa-asiassa eikä DVV:ssä (`quality__req_buildingSite_StatusOfPlan_code`). Muualla niitä ei estetä.
 - tenure: Koodit 1–3 (yksinumeroiset).
-- Avainviittaukset: Hiilijalanjäljen, hiilikädenjäljen ja rakennuspaikan tuotteiden buildingSiteKey = buildingSite.buildingSiteKey samassa pyynnössä (ks. kohdat 1.72, 1.73 ja 1.77; `quality__req_carbon_footprint_buildingSite_exists_in_request`, `quality__req_carbon_handprint_buildingSite_exists_in_request`, `quality__req_building_site_building_product_building_site_exists_in_request`).
+- Avainviittaukset: Kun rakennuspaikka annetaan, ilmastoselvityksen hiilijalanjäljen ja hiilikädenjäljen buildingSiteKey on pakollinen. Ilman rakennuspaikkaa nämä viittaukset jätetään pois. Annettujen hiilijalanjäljen, hiilikädenjäljen ja rakennuspaikan tuotteiden buildingSiteKey = buildingSite.buildingSiteKey samassa pyynnössä (ks. kohdat 1.72, 1.73 ja 1.77; `quality__req_carbon_footprint_buildingSite_exists_in_request`, `quality__req_carbon_handprint_buildingSite_exists_in_request`, `quality__req_building_site_building_product_building_site_exists_in_request`).
 
 ## 1.14. Rakentamistoimenpide
 
@@ -511,11 +512,11 @@ Englanninkielinen nimi: constructionAction
 | tunnus                                         | constructionActionKey                      | uuid                                                                                                | 1      | k    | k     | k   |
 | ToimenpiteenLaji                               | constructionActionType                     | [Rakentamistoimenpide](http://uri.suomi.fi/codelist/rytj/Rakentamistoimenpide)                      | 1      | k    | k     | k   |
 | KohteenMuutos                                  | buildingObjectChange                       | [RakennuskohteenMuutos](#124-rakennuskohteen-muutos)                                                | 0..1   | e    | 0     | e   |
-| Kuvaus                                         | descriptionOfAction                        | [LanguageString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#LanguageString)      | 1      | k    | k     | e   |
+| Kuvaus                                         | descriptionOfAction                        | [LanguageString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#LanguageString)      | 0..1   | k    | e     | e   |
 | Muutosala                                      | areaUndergoingChanges                      | [Integer](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Integer)                    | 0..1   | e    | 0     | e   |
-| PurkamisenSyy                                  | reasonForDemolition                        | [PurkamisenSyy](http://uri.suomi.fi/codelist/rytj/PurkamisenSyy)                                    | 0..1   | e    | 0     | 0   |
+| PurkamisenSyy                                  | reasonForDemolition                        | [PurkamisenSyy](http://uri.suomi.fi/codelist/rytj/PurkamisenSyy)                                    | 0..1   | e    | e     | 0   |
 | Perusparannus                                  | renovation                                 | [Boolean](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#boolean)                    | 0..1   | e    | e     | k   |
-| Korjausaste                                    | renovationRate                             | [Integer](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Integer)                    | 0..1   | e    | e     | e   |
+| Korjausaste                                    | renovationRate                             | [Integer](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Integer)                    | 0..1   | e    | 0     | e   |
 | Rakennus                                       | building                                   | [Rakennus](#125-rakennus)                                                                           | 0..1   | e    | 0     | k   |
 | ValmisRakennus                                 | finishedBuilding                           | [Rakennus](#125-rakennus)                                                                           | 0..1   | e    | e     | e   |
 | Rakennelma                                     | structure                                  | [Rakennelma](#155-rakennelma)                                                                       | 0..1   | e    | 0     | 0   |
@@ -527,32 +528,32 @@ Englanninkielinen nimi: constructionAction
 | Käyttöönottopäivämäärä                         | commissioningDate                          | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                    | 0..1   | e    | e     | e   |
 | HyväksyttyKäyttöönKokonaisuudessaan            | fullyApprovedForUse                        | [Boolean](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#boolean)                    | 0..1   | e    | e     | e   |
 | ToimenpiteenTila                               | statusOfConstructionAction                 | [Rakennuskohteen toimenpiteen tila](http://uri.suomi.fi/codelist/rytj/rakkohteen-toimenpiteen-tila) | 1      | k    | k     | k   |
-| LiiketaloudellinenRakentaminen                 | businessConstruction                       | [Boolean](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#boolean)                    | 1      | k    | k     | k   |
+| LiiketaloudellinenRakentaminen                 | businessConstruction                       | [Boolean](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#boolean)                    | 0..1   | k    | e     | k   |
 | MuutostyönTarkenne                             | changeType                                 | [Muutostyön laji](http://uri.suomi.fi/codelist/rytj/muutostyo)                                      | 0..1   | e    | e     | e   |
-| DVVLupatunnus                                  | dvvPermitIdentifier                        | [CharacterString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#CharacterString)    | 0..1   | e    | e     | k   |
+| DVVLupatunnus                                  | dvvPermitIdentifier                        | [CharacterString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#CharacterString)    | 0..1   | e    | 0     | k   |
 | Raukeamispäivämäärä                            | expiryDate                                 | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                    | 0..1   | e    | 0     | e   |
 
 **Ehto/huomio**
 
-- Lupa-sarake koskee rakentamis-, purkamis- ja maisematyölupa-asiaa. Toimenpidetiedot validoidaan ja niiden pakollisuudet pätevät myös päivityksessä.
-- constructionActionKey: Päivityksessä toimenpiteiden joukon ja tunnusten tulee vastata tallennettua. Toimenpidettä ei voi lisätä, poistaa eikä sen tunnusta vaihtaa (`quality__req_constructionAction_add`, `quality__req_constructionAction_delete`, `quality__req_constructionAction_uuid`).
+- Lupa-sarake koskee rakentamis-, purkamis- ja maisematyölupa-asiaa. Toimenpidetiedot validoidaan ja niiden pakollisuudet pätevät myös päivityksessä. Säännöt koskevat myös sijoittamislupa-asiassa (Lupatyyppi 02/04) annettuja rakentamistoimenpiteitä.
+- constructionActionKey: Päivityksessä toimenpiteiden joukon ja tunnusten tulee vastata tallennettua. Toimenpidettä ei voi lisätä, poistaa eikä sen tunnusta vaihtaa (`quality__req_constructionAction_add`, `quality__req_constructionAction_delete`, `quality__req_constructionAction_uuid`). Myös sijoittamislupa-asiassa aiemmin tallennettujen rakentamistoimenpiteiden poistaminen kokonaan palauttaa virheen `quality__req_constructionAction_delete`, vaikka niiden tilalle annettaisiin sijoittamislupakohteita.
 - constructionActionType: Rakentamislupa 01–08, DVV 01–04, purkamislupa 05 ja 06, maisematyölupa 08, rakennuskohdeAsia 01 (uusi) ja 09 (päivitys). Toimenpidekohtaiset ehdot ovat lajin mukaisessa taulukossa alla.
-- descriptionOfAction: Vähintään yhden kielen arvo. DVV:ssä ei pakollinen, mutta annettuna validoidaan.
+- descriptionOfAction: Vähintään yhden kielen arvo. RakennuskohdeAsiassa ja DVV:ssä ei pakollinen, mutta annettuna validoidaan.
 - buildingObjectChange (ks. [1.24](#124-rakennuskohteen-muutos)): Uudessa rakentamislupa-asiassa pakollinen lajilla 02 ja valinnainen lajeilla 04 ja 06; lajeilla 01, 03, 05, 07 ja 08 ei sallittu. Päivityksessä ja DVV:ssä pakollinen lajilla 02, kun rakennus on annettu; lajilla 05 ei sallittu. Purkamislupa-asiassa ei sallittu lajilla 05. Maisematyölupa- ja rakennuskohdeAsiassa ei sallittu.
 - areaUndergoingChanges: Kokonaisluku ≥ 0. Rakennuskohdeasiassa ei sallittu, purkamislupa-asiassa ei sallittu lajilla 05. Rajoitus validoidaan vain näissä, muissa lupa-asioissa ei.
-- reasonForDemolition: Pakollinen ja sallittu vain lajilla 05. Koodi 03 tai 04 (`quality__req_constructionAction_reasonForDemolition_type`). Maisematyölupa-asiassa ei sallittu.
-- renovation: Uudessa rakentamislupa-asiassa pakollinen arvo false lajeilla 01, 05, 06, 07 ja 08, ja lajeilla 02–04 arvo true tai false. Purkamis- ja maisematyölupa-asiassa pakollinen, aina false. DVV:ssä pakollinen; lajilla 01 arvo on false, ja true on sallittu vain lajeilla 02–04. Rakentamislupa-asian päivityksessä lajirajoitusta ei validoida. building.renovationDate ei ole sallittu. finishedBuilding.renovationDate on pakollinen, kun renovation = true.
-- renovationRate: Pakollinen ja ≥ 0, kun renovation = true.
+- reasonForDemolition: Lupa-asiassa pakollinen ja sallittu vain lajilla 05, jolloin koodi on 03 tai 04 (`quality__req_constructionAction_reasonForDemolition_type`). RakennuskohdeAsiassa valinnainen vain lajilla 09, jolloin sallitaan kaikki koodiston koodit. Maisematyölupa-asiassa ei sallittu.
+- renovation: RakennuskohdeAsiassa valinnainen; arvo true ei ole sallittu (`quality__req_constructionAction_renovation`). Uudessa rakentamislupa-asiassa pakollinen arvo false lajeilla 01, 05, 06, 07 ja 08, ja lajeilla 02–04 arvo true tai false. Purkamis- ja maisematyölupa-asiassa pakollinen, aina false. DVV:ssä pakollinen; lajilla 01 arvo on false, ja true on sallittu vain lajeilla 02–04. Rakentamislupa-asian päivityksessä lajirajoitusta ei validoida. building.renovationDate ei ole sallittu. finishedBuilding.renovationDate on pakollinen, kun renovation = true.
+- renovationRate: Pakollinen ja ≥ 0, kun renovation = true. RakennuskohdeAsiassa renovationRate ei ole sallittu.
 - building, structure, areaToBeBuiltForSpecificActivities: Rakentamis- ja maisematyölupa-asiassa täsmälleen yksi kolmesta (`quality__req_constructionAction_buildingObject`); lajilla 08 vain alue. Purkamislupa-asiassa building tai structure, alue ei sallittu. DVV:ssä building pakollinen, structure ja alue eivät ole sallittuja. RakennuskohdeAsiassa ne eivät ole sallittuja. Tunnus on uusi lajilla 01 ja olemassa lajeilla 02–07. Jo purettua kohdetta ei voi laajentaa eikä purkaa (lajit 02, 05 ja 06, `quality__req_demolition_of_demolished`). Lupa-asian toimenpide ei myöskään saa kohdistua rakennukseen tai rakennelmaan, jonka kaikki osat on purettu (`quality__req_permit_target_demolished_building`, `quality__req_permit_target_demolished_structure`); rakennuskohdeasian päivityksessä vastaavasti (`quality__req_building_object_issue_update_target_demolished_building`, `quality__req_building_object_issue_update_target_demolished_structure`). building.buildingObjectType on 1 ja finished-kohteen 2.
-- finishedBuilding, finishedStructure, finishedAreaToBeBuiltForSpecificActivities: Lupa-asiassa annetaan vain, kun vastaava suunnitelmakohde on annettu ja completionDate tai commissioningDate on annettu, ja toimenpide ei ole 05; silloin pakollisia. Purkamislupa-asian päivityksessä pelkkä commissioningDate ei vaadi rakennusta eikä rakennelmaa. DVV:ssä finishedBuilding pakollinen, kun completionDate tai commissioningDate on annettu, muuten ei sallittu. RakennuskohdeAsiassa yksi valmis-kohde on pakollinen (ks. [1.3](#13-rakennuskohdeasia)).
+- finishedBuilding, finishedStructure, finishedAreaToBeBuiltForSpecificActivities: Lupa-asiassa annetaan vain, kun vastaava suunnitelmakohde on annettu ja completionDate tai commissioningDate on annettu, ja toimenpide ei ole 05; silloin pakollisia. Purkamislupa-asian päivityksessä pelkkä commissioningDate ei vaadi rakennusta eikä rakennelmaa. DVV:ssä finishedBuilding pakollinen, kun completionDate tai commissioningDate on annettu, muuten ei sallittu. Kaikissa asioissa finished-kohteen buildingObjectType on 2 (`quality__req_buildingSection_BuildingObjectType_finished`). RakennuskohdeAsiassa täsmälleen yksi valmis-kohde on pakollinen (`quality__req_buildingObject_finishedBuildingOrStructureOrArea`; ks. [1.3](#13-rakennuskohdeasia)).
 - Jos toimenpiteellä on valmistumispäivä (completionDate) eikä toimenpide ole purkaminen (05), myös toimenpiteen kohteella (building, structure, areaToBeBuiltForSpecificActivities) tulee olla valmistumispäivä (`quality__req_on_permit_completion_unfinished_building_completion_date_exists_in_request`, `quality__req_on_permit_completion_unfinished_structure_completion_date_exists_in_request`, `quality__req_on_permit_completion_unfinished_areatobebuiltforspecificactivities_completion_date_exists_in_request`). Sääntö on voimassa maisematyö- ja purkamislupa-asiassa (uudessa asiassa ja päivityksessä).
 - Päivämäärät: startDate, commissioningDate, completionDate ja expiryDate eivät saa olla tulevaisuudessa. Järjestys startDate ≤ commissioningDate ≤ completionDate. startDate ja expiryDate ovat ≥ päätöksen antopäivämäärä (dateOfDecision), kun päätös on annettu. Uudessa rakentamislupa-asiassa startDate, completionDate, commissioningDate ja expiryDate eivät ole sallittuja; uudessa purkamislupa-asiassa expiryDate ei ole sallittu. commissioningDate ei ole sallittu lajilla 05.
-- statusOfConstructionAction: Koodit 1–5 (yksinumeroiset). Uudessa rakentamislupa-asiassa 1, rakennuskohdeAsian luonnissa 5. Kun completionDate on annettu, tila on 5, ja tilalla 5 completionDate on pakollinen. Tilalla 4 expiryDate on pakollinen, muuten ei sallittu. DVV:ssä annettu expiryDate vaatii tilan 4.
+- statusOfConstructionAction: Koodit 1–5 (yksinumeroiset). Uudessa rakentamislupa-asiassa 1. RakennuskohdeAsian luonnissa ja päivityksessä aina 5 (`quality__req_constructionAction_StatusOfConstructionAction_buildingObject`), ja completionDate on aina pakollinen (`quality__req_construction_action_completion_date_when_completed`). Kun completionDate on annettu, tila on 5, ja tilalla 5 completionDate on pakollinen. Tilalla 4 expiryDate on pakollinen, muuten ei sallittu. DVV:ssä annettu expiryDate vaatii tilan 4.
 - expiryDate: Ei sallittu yhdessä completionDate- tai commissioningDate-arvon kanssa. RakennuskohdeAsiassa ei käytössä.
 - fullyApprovedForUse: Pakollinen, kun commissioningDate on annettu (ei DVV:ssä). Arvo true ei ole sallittu ilman commissioningDate-arvoa.
-- businessConstruction: Pakollinen (true tai false) kaikilla toimenpiteillä.
-- changeType: Koodit 01–03. Pakollinen lajilla 04, ei sallittu lajeilla 05 ja 06 eikä maisematyölupa-asiassa.
-- dvvPermitIdentifier: Muoto `NNNNNNNN-NNNNNNNNNNN` (esim. 25700020-00100102001). Rakentamis- ja purkamislupa-asiassa pakollinen, kun toimenpiteellä on building ja laji on 01, 02, 03, 04 tai 06; muuten ei sallittu. Uudessa lupa-asiassa tunnus ei saa olla jo käytössä (`quality__req_constructionAction_dvvPermitIdentifier_exist`); purkamislupa-asiassa tarkistus koskee vain lajia 06. Maisematyölupa-asiassa ei sallittu. RakennuskohdeAsiassa vain muototarkistus. DVV:ssä pakollinen ja löytyy tallennetulta lupa-asialta (ks. [1.4](#14-dvvn-lupaasia)).
+- businessConstruction: RakennuskohdeAsiassa valinnainen. Muissa asioissa pakollinen (true tai false).
+- changeType: Koodit 01–03. RakennuskohdeAsiassa valinnainen. Pakollinen lajilla 04, ei sallittu lajeilla 05 ja 06 eikä maisematyölupa-asiassa.
+- dvvPermitIdentifier: Muoto `NNNNNNNN-NNNNNNNNNNN` (esim. 25700020-00100102001). Rakentamis- ja purkamislupa-asiassa pakollinen, kun toimenpiteellä on building ja laji on 01, 02, 03, 04 tai 06; muuten ei sallittu. Uudessa lupa-asiassa tunnus ei saa olla jo käytössä (`quality__req_constructionAction_dvvPermitIdentifier_exist`); purkamislupa-asiassa tarkistus koskee vain lajia 06. Maisematyölupa- ja rakennuskohdeAsiassa ei sallittu; rakennuskohdeAsiassa myöskään tyhjä merkkijono ei ole sallittu. DVV:ssä pakollinen ja löytyy tallennetulta lupa-asialta (ks. [1.4](#14-dvvn-lupaasia)).
 
 Toimenpiteen lajin mukainen taulukko (uusi rakentamislupa-asia):
 
@@ -599,14 +600,14 @@ Englanninkielinen nimi: locationPermitObject
 
 **Ehto/huomio**
 
-- Sijoittamislupakohde on sallittu vain, kun lupatyyppi on 02 tai 04 (`quality__req_locationPermitObject_empty`); updateType = 02: ei validoida. DVV-sarake on 0 (ks. [1.4](#14-dvvn-lupaasia)).
+- Sijoittamislupakohde on sallittu vain, kun lupatyyppi on 02 tai 04 (`quality__req_locationPermitObject_empty`). Näillä lupatyypeillä joko locationPermitObject- tai constructionAction-listassa on oltava vähintään yksi alkio sekä uudessa lupa-asiassa että päivityksessä, mutta ei molemmissa. Jos molemmat ovat epätyhjiä tai kumpikin puuttuu, on null tai on tyhjä, palautetaan `quality__req_permitIssue_locationPermit_targets`. DVV-sarake on 0 (ks. [1.4](#14-dvvn-lupaasia)).
 - location: pointLocation on piste luvan kunnan ja administrativeLocationUnit-kiinteistön alueella (`quality__req_location_pointLocation_municipality`, `quality__req_location_pointLocation_property`); votingDistrictNumber ei ole pakollinen.
 - administrativeLocationUnit ja decisionAdministrativeLocationUnit: Molemmat pakollisia (ks. [1.26](#126-hallinnollinen-sijaintiyksikkö)).
 - buildingObjectOwner: tenureStatus on pakollinen, kun differentOwner = true, muuten ei sallittu (ks. [1.64](#164-rakennuskohteenomistaja)).
 - buildingObjectType: Vain koodi 1 (`quality__req_buildingobjecttype_location_permit_object`).
 - locationPermitObjectType: 01 Rakennus, 02 Rakennelma, 03 Erityistä toimintaa varten rakennettava alue.
 - Käyttötarkoitukset (koodistokentät): buildingMainPurpose (Rakennusluokitus 2018), structureMainPurpose (RakennelmanKäyttötarkoitus, koodit 001–070) ja specificActivitiesAreaType (koodit 01–08 ja 99). Vähintään yksi näistä kolmesta on annettava (`quality__req_locationPermitObject_purpose`). Käyttötarkoituksen sopivuutta kohteen lajiin ei validoida. Otsikkotason koodeja ei hyväksytä (ks. kohdan 1 yleinen huomautus).
-- facadeMaterial: Pakollinen lajilla 01 (`quality__req_locationPermitObject_facadeMaterial_not_empty`), ei sallittu lajilla 03 (`quality__req_locationPermitObject_facadeMaterial_empty`).
+- facadeMaterial: Pakollinen lajilla 01 (`quality__req_locationPermitObject_facadeMaterial_not_empty`), valinnainen lajilla 02, ei sallittu lajilla 03 (`quality__req_locationPermitObject_facadeMaterial_empty`). Kun alkioita annetaan, niistä tasan yhden isPrimary-arvon tulee olla true (`quality__req_facadeMaterial_primary`, ks. [1.30](#130-julkisivumateriaali)).
 - volume, grossFloorArea, totalArea: Suurempi kuin 0 ja pienempi kuin 10 000 000 (`quality__req_locationPermitObject_volume`, `…_grossFloorArea`, `…_totalArea`). Pakollisia lajilla 01 (`…_volume_not_empty`, `…_grossFloorArea_not_empty`, `…_totalArea_not_empty`), ei sallittu lajilla 03 (`…_volume_empty`, `…_grossFloorArea_empty`, `…_totalArea_empty`).
 - specificActivitiesAreaArea: Kokonaisluku > 0 (`quality__req_locationPermitObject_specificActivitiesAreaArea`); pakollinen lajilla 03 (`quality__req_locationPermitObject_specificActivitiesAreaArea_not_empty`).
 - attachment: PDF ja TIFF.
@@ -670,7 +671,7 @@ Englanninkielinen nimi: planner
 - henkilöllisyys: Vähintään toinen kentistä personalIdentityCode ja otherId on annettava (`quality__req_planner_identity`); molemmat saa antaa. personalIdentityCode: jos annettu, pituus on tasan 11 merkkiä (`laatu__vaat_planner_personalIdentityCode`); muuta muoto- tai tarkistemerkkivalidointia ei ole. otherId: ei kenttäkohtaista validointia.
 - firstName ja familyName: Ei tyhjä (`quality__req_property_not_empty`).
 - Viitteiden rakenne: buildingReference { permanentBuildingIdentifierReference (pakollinen), buildingSectionReference (uuid-lista, 0..\*) }, structureReference { permanentStructureIdentifierReference (pakollinen), structureSectionReference (uuid-lista, 0..\*) } ja specificAreaReference { areaToBeBuiltForSpecificActivitiesKeyReference (pakollinen uuid) }. Pakollinen avain ei saa olla tyhjä (`quality__req_property_not_empty`); arvona annetaan viitatun toimenpiteen areaToBeBuiltForSpecificActivitiesKey.
-- Viitteiden löytyminen pyynnöstä (`quality__req_planner_objectReference`): rakentamislupa-asiassa ja DVV:n lupa-asiassa viitattu rakennus, rakennelma tai erityisalue tulee löytyä saman pyynnön rakentamistoimenpiteen kohteena (building, structure, areaToBeBuiltForSpecificActivities); viite ei voi kohdistua valmiiseen kohteeseen (finishedBuilding, finishedStructure). Osaviitteen (buildingSectionReference, structureSectionReference) tulee löytyä jonkin pyynnön rakennuksen tai rakennelman osana. Tarkistusta ei tehdä sijoittamislupa-asiassa (ks. [1.15](#115-sijoittamislupakohde)), purkamislupa-asiassa eikä maisematyölupa-asiassa. DVV:n lupa-asiassa ei ole rakennelma- eikä erityisaluetoimenpiteitä, joten structureReference ja specificAreaReference eivät ole sallittuja.
+- Viitteiden löytyminen pyynnöstä (`quality__req_planner_objectReference`): rakentamislupa-asiassa ja DVV:n lupa-asiassa viitattu rakennus, rakennelma tai erityisalue tulee löytyä saman pyynnön rakentamistoimenpiteen kohteena (building, structure, areaToBeBuiltForSpecificActivities); viite ei voi kohdistua valmiiseen kohteeseen (finishedBuilding, finishedStructure). Osaviitteen (buildingSectionReference, structureSectionReference) tulee löytyä jonkin pyynnön rakennuksen tai rakennelman osana. Tarkistus koskee myös sijoittamislupa-asiaa, kun constructionAction-lista on epätyhjä. Tarkistusta ei tehdä purkamislupa-asiassa eikä maisematyölupa-asiassa. DVV:n lupa-asiassa ei ole rakennelma- eikä erityisaluetoimenpiteitä, joten structureReference ja specificAreaReference eivät ole sallittuja.
 - Vastaavat säännöt työnjohtajalle: ks. [1.18](#118-työnjohtaja).
 
 ## 1.18. Työnjohtaja
@@ -705,7 +706,7 @@ Englanninkielinen nimi: foreman
 - henkilöllisyys: Vähintään toinen kentistä personalIdentityCode ja otherId on annettava (`quality__req_foreman_identity`); molemmat saa antaa. personalIdentityCode: jos annettu, pituus on tasan 11 merkkiä (`laatu__vaat_foreman_personalIdentityCode`); muuta muoto- tai tarkistemerkkivalidointia ei ole. otherId: ei kenttäkohtaista validointia.
 - firstName ja familyName: Ei tyhjä (`quality__req_property_not_empty`).
 - Viitteiden rakenne: buildingReference { permanentBuildingIdentifierReference (pakollinen), buildingSectionReference (uuid-lista, 0..\*) }, structureReference { permanentStructureIdentifierReference (pakollinen), structureSectionReference (uuid-lista, 0..\*) } ja specificAreaReference { areaToBeBuiltForSpecificActivitiesKeyReference (pakollinen uuid) }. Pakollinen avain ei saa olla tyhjä (`quality__req_property_not_empty`); arvona annetaan viitatun toimenpiteen areaToBeBuiltForSpecificActivitiesKey.
-- Viitteiden löytyminen pyynnöstä (`quality__req_foreman_objectReference`): rakentamislupa-asiassa ja DVV:n lupa-asiassa viitattu rakennus, rakennelma tai erityisalue tulee löytyä saman pyynnön rakentamistoimenpiteen kohteena (building, structure, areaToBeBuiltForSpecificActivities); viite ei voi kohdistua valmiiseen kohteeseen (finishedBuilding, finishedStructure). Osaviitteen (buildingSectionReference, structureSectionReference) tulee löytyä jonkin pyynnön rakennuksen tai rakennelman osana. Tarkistusta ei tehdä sijoittamislupa-asiassa (ks. [1.15](#115-sijoittamislupakohde)), purkamislupa-asiassa eikä maisematyölupa-asiassa. DVV:n lupa-asiassa ei ole rakennelma- eikä erityisaluetoimenpiteitä, joten structureReference ja specificAreaReference eivät ole sallittuja.
+- Viitteiden löytyminen pyynnöstä (`quality__req_foreman_objectReference`): rakentamislupa-asiassa ja DVV:n lupa-asiassa viitattu rakennus, rakennelma tai erityisalue tulee löytyä saman pyynnön rakentamistoimenpiteen kohteena (building, structure, areaToBeBuiltForSpecificActivities); viite ei voi kohdistua valmiiseen kohteeseen (finishedBuilding, finishedStructure). Osaviitteen (buildingSectionReference, structureSectionReference) tulee löytyä jonkin pyynnön rakennuksen tai rakennelman osana. Tarkistus koskee myös sijoittamislupa-asiaa, kun constructionAction-lista on epätyhjä. Tarkistusta ei tehdä purkamislupa-asiassa eikä maisematyölupa-asiassa. DVV:n lupa-asiassa ei ole rakennelma- eikä erityisaluetoimenpiteitä, joten structureReference ja specificAreaReference eivät ole sallittuja.
 - Vastaavat säännöt suunnittelijalle: ks. [1.17](#117-suunnittelija).
 
 ## 1.19. RakennusViite
@@ -866,6 +867,7 @@ Englanninkielinen nimi: buildingObjectChange
 - Rakennuskohdeasiassa buildingObjectChange ei ole sallittu (ks. [1.14](#114-rakentamistoimenpide)).
 - Rakentamis- ja purkamislupa-asiassa, kun buildingObjectChange annetaan toimenpidelajilla 02, 04 tai 06, `volumeChange`, `grossFloorAreaChange`, `permittedBuildingAreaChange`, `totalAreaChange` ja `floorAreaChange` ovat pakollisia.
 - Toimenpidelajeilla 02 ja 04 kaikkien annettujen muutostietojen arvon tulee olla vähintään 0.
+- Rakentamis- ja purkamislupa-asiassa toimenpidelajilla 02 (laajentaminen) vähintään yhden buildingObjectChange-muutostiedon arvon tulee olla suurempi kuin 0 (`quality__req_changeInBuildingObject_expansion_positive`). Toimenpidelajilla 04 kaikki muutostiedot voivat olla nollia. Tämä lisävaatimus ei koske DVV:n lupa-asiaa eikä katselmuksen buildingObjectChange-kenttää.
 - Toimenpidelajilla 06 (osittainen purkaminen) annettujen muutostietojen `volumeChange`, `grossFloorAreaChange`, `permittedBuildingAreaChange`, `totalAreaChange`, `floorAreaChange`, `basementAreaChange`, `changeInPermittedVolume` ja `changeInPermittedRidgeHeight` arvon tulee olla enintään 0. 
 - DVV:ssä, jos buildingObjectChange annetaan, `volumeChange`, `grossFloorAreaChange` ja `totalAreaChange` ovat pakollisia. Kaikkien annettujen muutostietojen arvon tulee olla vähintään 0.
 - buildingObjectChangeKey ei saa olla tyhjä (`quality__req_property_not_empty`).
@@ -1039,7 +1041,7 @@ Englanninkielinen nimi: materialData
 | [KantavienRakenteidenRakennusaine](https://iri.suomi.fi/model/raklu/kantavanRakenteenRakennusaine1) | buildingMaterialOfLoadBearingStructures | [KantavienRakenteidenRakennusaine](#129-kantavienrakenteidenrakennusaine)        | 1..\*  | k    | k     | k   |
 | Julkisivumateriaali                                                                                 | facadeMaterial                          | [Julkisivumateriaali](#130-julkisivumateriaali)                                  | 1..\*  | ?    | ?     | k   |
 | Paloluokka                                                                                          | fireClass                               | [Paloluokka](http://uri.suomi.fi/codelist/rytj/Paloluokka)                       | 0..1   | ?    | e     | e   |
-| LaajarunkoinenRakennus                                                                              | wideBodiedBuilding                      | [Boolean](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#boolean) | 1      | k    | k     | e   |
+| LaajarunkoinenRakennus                                                                              | wideBodiedBuilding                      | [Boolean](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#boolean) | 1      | k    | k     | k   |
 | UudelleenhyödynnettävänMateriaalinMäärä                                                             | reusableMaterialAmount                  | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal) | 0..1   | e    | e     | e   |
 
 **Ehto/huomio**
@@ -1049,7 +1051,7 @@ Englanninkielinen nimi: materialData
 - buildingMaterialOfLoadBearingStructures (ks. [1.29](#129-kantavienrakenteidenrakennusaine)): Pakollinen, vähintään yksi alkio (`quality__req_property_not_empty`). Alkioista tasan yhden isPrimary-arvon tulee olla true (`quality__req_buildingMaterialOfLoadBearingStructures_primary`). Jokaisella alkiolla isPrimary on annettava (`quality__req_property_not_null`), ja buildingMaterialOfLoadBearingStructuresType on koodiston `http://uri.suomi.fi/codelist/rytj/kantavanrakenteenrakennusaine` arvo code/00–code/04 tai code/99.
 - facadeMaterial (ks. [1.30](#130-julkisivumateriaali)): Rakennuksen osalla (hankerakennus ja valmis rakennus, kaikissa asioissa DVV mukaan lukien) pakollinen, vähintään yksi alkio (`quality__req_property_not_empty`). Rakennelman osalla (hankerakennelma ja valmis rakennelma) kenttä on valinnainen. Kun alkioita annetaan, niistä tasan yhden isPrimary-arvon tulee olla true (`quality__req_facadeMaterial_primary`); jokaisen alkion facadeMaterialKey ei saa olla tyhjä uuid (`quality__req_property_not_empty`), isPrimary on annettava ja facadeMaterialType on koodiston `http://uri.suomi.fi/codelist/rytj/julkisivunrakennusaine` arvo code/00–code/06 tai code/99.
 - fireClass: Pakollinen uudessa rakentamislupa-asiassa, kun toimenpiteen laji on 01 (uusi rakennus tai rakennelma) ja kohde on rakennus (`quality__req_materialData_fireClass`); muissa asioissa ja toimenpiteen lajeilla ei pakollinen. Kun arvo annetaan, sen tulee olla koodiston `http://uri.suomi.fi/codelist/rytj/Paloluokka` arvo code/00–code/03 (`quality__req_codelist_property_codevalue_not_allowed`).
-- wideBodiedBuilding: Pakollinen rakentamis- ja purkamislupa-asiassa sekä rakennuskohdeasiassa (`quality__req_property_not_null`); DVV:ssä arvoa ei validoida.
+- wideBodiedBuilding: Pakollinen kaikissa asioissa, myös DVV:n lupa-asiassa. JSON-sanomassa on annettava arvo true tai false; kenttää ei voi jättää pois.
 - reusableMaterialAmount: Kohdekohtaista validointia ei ole.
 
 ## 1.29. KantavienRakenteidenRakennusaine
@@ -1065,7 +1067,7 @@ Englanninkielinen nimi: buildingMaterialOfLoadBearingStructures
 **Ehto/huomio**
 
 - KantavienRakenteidenRakennusaine on materiaalitietojen (materialData, ks. [1.28](#128-materiaalitiedot)) attribuutin buildingMaterialOfLoadBearingStructures alkio. Lupa-, Kohde- ja DVV-sarakkeet vastaavat kohdan 1.28 sarakkeita (rakennuksen osa ks. [1.27](#127-rakennuksenosa), rakennelman osa ks. [1.56](#156-rakennelmanosa); DVV vain rakennuksen osille). Merkinnät koskevat alkion kenttiä, kun alkio annetaan; listan pakollisuus (vähintään yksi alkio) ja ensisijaisuussääntö on kuvattu kohdassa 1.28. Kentät validoidaan samoin kaikissa asioissa.
-- buildingMaterialOfLoadBearingStructuresKey: Pakollinen, alkion tunnus (uuid).
+- buildingMaterialOfLoadBearingStructuresKey: Pakollinen, ei tyhjä uuid (`quality__req_property_not_empty`).
 - buildingMaterialOfLoadBearingStructuresType: Pakollinen. Sallitut arvot koodistosta `http://uri.suomi.fi/codelist/rytj/kantavanrakenteenrakennusaine`: code/00, code/01, code/02, code/03, code/04 ja code/99.
 - primary (JSON: isPrimary): Pakollinen (`quality__req_property_not_null`). Listassa tasan yhden alkion arvon tulee olla true (`quality__req_buildingMaterialOfLoadBearingStructures_primary`, ks. [1.28](#128-materiaalitiedot)).
 
@@ -1084,7 +1086,7 @@ Englanninkielinen nimi: facadeMaterial
 - Julkisivumateriaali on attribuutin facadeMaterial alkio kahdessa yhteydessä: materiaalitiedoissa (materialData, ks. [1.28](#128-materiaalitiedot); Lupa, Kohde ja DVV kuten kohdassa 1.28) ja sijoittamislupakohteessa (locationPermitObject, ks. [1.15](#115-sijoittamislupakohde); vain Lupa). Merkinnät koskevat alkion kenttiä, kun alkio annetaan; listan pakollisuus riippuu yhteydestä (materialData: ks. 1.28, sijoittamislupakohde: ks. 1.15).
 - facadeMaterialKey: Pakollinen, ei saa olla tyhjä uuid (`quality__req_property_not_empty`).
 - facadeMaterialType: Pakollinen. Sallitut arvot koodistosta `http://uri.suomi.fi/codelist/rytj/julkisivunrakennusaine`: code/00, code/01, code/02, code/03, code/04, code/05, code/06 ja code/99.
-- primary (JSON: isPrimary): Pakollinen. Materiaalitiedoissa listassa tasan yhden alkion arvon tulee olla true (`quality__req_facadeMaterial_primary`, ks. [1.28](#128-materiaalitiedot)). Sijoittamislupakohteen julkisivumateriaaleille ensisijaisuussääntöä ei ole.
+- primary (JSON: isPrimary): Pakollinen. Kun listassa on alkioita, tasan yhden alkion arvon tulee olla true sekä materiaalitiedoissa että sijoittamislupakohteessa (`quality__req_facadeMaterial_primary`, ks. [1.28](#128-materiaalitiedot) ja [1.15](#115-sijoittamislupakohde)).
 
 ## 1.31. Energiatiedot
 
@@ -1267,6 +1269,7 @@ Englanninkielinen nimi: exteriorData
 - height: Pakollinen uudessa rakentamislupa-asiassa, kun toimenpiteen laji on 01 ja kohde on rakennus (`quality__req_property_not_null`); muissa asioissa ja kohteilla valinnainen. Kun arvo annetaan, sen tulee olla suurempi kuin 0 (`quality__req_exteriorData_height`); DVV:ssä arvon tulee olla vähintään 0.
 - flightObstacle ja relationToGroundLevel: Pakollisia uudessa rakentamislupa-asiassa ja rakentamislupa-asian päivityksessä, kun toimenpiteen laji on 01 (`quality__req_exteriorData_flightObstacle`, `quality__req_exteriorData_relationToGroundLevel`); rakennuskohdeasiassa ja DVV:ssä ei pakollisia. Kun relationToGroundLevel annetaan, arvon tulee olla koodiston `http://uri.suomi.fi/codelist/rytj/Suhde_pintaan` koodi (`quality__req_codelist_property_codevalue_not_allowed`).
 - shape ja shape3d: Valinnaisia. Sallitut geometriatyypit: täydentävä dokumentti 6.8.
+- shape3d: Kun annettu, srid3d-arvon tulee olla 3067, 3873, 3874, 3875, 3876, 3877, 3878, 3879, 3880, 3881, 3882, 3883, 3884, 3885 tai 4326 (`quality__req_geom_coord_system_not_allowed`). Sääntö koskee myös DVV:n lupa-asiaa.
 - permittedVolume ja permittedRidgeHeight: Valinnaisia; arvon tulee olla vähintään 0 (`quality__req_exteriorData_permittedVolume_positive`, `quality__req_exteriorData_permittedRidgeHeight_positive`; DVV:ssä ilman omaa virhekoodia).
 
 ## 1.40. Talotekniikkatiedot
@@ -1410,7 +1413,12 @@ Englanninkielinen nimi: entranceInOtherBuildingSection
 | tunnus                           | entranceInOtherBuildingSectionKey | uuid                                                                                             | 1      |
 | muun sisäänkäynnin avain         | otherEntranceKey                  | uuid                                                                                             | 1      |
 | PysyväRakennusTunnus             | otherEntranceBuildingIdentifier   | [CharacterString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#CharacterString) | 1      |
-| muun sisäänkäynnin ensisijaisuus | isPrimary                         | boolean                                                                                          |        |
+| muun sisäänkäynnin ensisijaisuus | isPrimary                         | boolean                                                                                          | 1      |
+
+**Ehto/huomio**
+
+- entranceInOtherBuildingSectionKey ja otherEntranceKey: Pakollisia, eivät saa olla tyhjiä uuid-arvoja (`quality__req_property_not_empty`), myös DVV:n lupa-asiassa.
+- isPrimary: JSON-sanomassa on annettava arvo true tai false; kenttää ei voi jättää pois. Ensisijaisuussääntö on kuvattu kohdassa [1.27](#127-rakennuksenosa).
 
 ## 1.48. Hissi
 
@@ -1432,6 +1440,10 @@ Englanninkielinen nimi: elevator
 | Kantavuus                                                             | loadCapacity        | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal)                                            | ?      |
 | palomieshissi                                                         | fireFighterElevator | boolean                                                                                                                     | ?      |
 
+**Ehto/huomio**
+
+- elevatorKey: Pakollinen, ei saa olla tyhjä uuid (`quality__req_property_not_empty`), myös DVV:n lupa-asiassa.
+
 ## 1.49. Muissa osissa sijaitsevat hissit
 
 Englanninkielinen nimi: elevatorInOtherBuildingSection
@@ -1441,6 +1453,10 @@ Englanninkielinen nimi: elevatorInOtherBuildingSection
 | tunnus               | elevatorInOtherBuildingSectionKey | uuid                                                                                             | 1      |
 | muun hissin avain    | otherElevatorKey                  | uuid                                                                                             | 1      |
 | PysyväRakennusTunnus | otherElevatorBuildingIdentifier   | [CharacterString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#CharacterString) | 1      |
+
+**Ehto/huomio**
+
+- elevatorInOtherBuildingSectionKey ja otherElevatorKey: Pakollisia, eivät saa olla tyhjiä uuid-arvoja (`quality__req_property_not_empty`), myös DVV:n lupa-asiassa.
 
 ## 1.50. Väestönsuoja
 
@@ -1560,7 +1576,7 @@ Englanninkielinen nimi: structureSection
 | KulttuurihistoriallinenMerkittävyys                                           | cultureHistoricalSignificance                | [KulttuurihistoriallinenMerkittävyys](http://uri.suomi.fi/codelist/rakrek/kulthistmer)         | 0..1   | e    | e     | 0   |
 | Materiaalitiedot                                                              | materialData                                 | [Materiaalitiedot](#128-materiaalitiedot)                                                      | 0..1   | ?    | k     | 0   |
 | Energiatiedot                                                                 | energyData                                   | [Energiatiedot](#131-energiatiedot)                                                            | 0..1   | e    | e     | 0   |
-| UlkokuorenTiedot                                                              | exteriorData                                 | [UlkokuorenTiedot](#139-ulkokuorentiedot)                                                      | 0..1   | ?    | k     | 0   |
+| UlkokuorenTiedot                                                              | exteriorData                                 | [UlkokuorenTiedot](#139-ulkokuorentiedot)                                                      | 0..1   | e    | e     | 0   |
 | Talotekniikkatiedot                                                           | buildingServicesEngineeringData              | [Talotekniikkatiedot](#140-talotekniikkatiedot)                                                | 0..1   | e    | e     | 0   |
 | [Käyttötarkoitus](https://iri.suomi.fi/model/raklu/kayttotarkoitus1)          | structurePurpose                             | [RakennelmanKäyttötarkoitus](http://uri.suomi.fi/codelist/rytj/RakennelmanKayttotarkoitus)     | 1      | k    | k     | 0   |
 | Varuste                                                                       | equipment                                    | [RakennuksenVaruste](#145-rakennuksen-varuste)                                                 | 0..\*  | e    | e     | 0   |
@@ -1590,7 +1606,8 @@ Englanninkielinen nimi: structureSection
 | Rakennuskohdeasia                                                                 | 03–08                                  | `quality__req_structure_lifeCycleState_buildingObject` |
 
 - completionDate: Ei tulevaisuudessa (ks. täydentävä dokumentti 6.6). Uudessa rakentamislupa-asiassa ei sallittu (`quality__req_structureSection_completionDate`). Rakennuskohdeasiassa pakollinen aina, kun osan partitionReason on `http://uri.suomi.fi/codelist/rytj/rak-osittelun-laji/code/2` (`quality__req_finishedBuilding_completionDate`); osalla, jonka partitionReason on code/1 tai code/3, completionDate on valinnainen. Valmiin rakennelman valmistumispäivävaatimukset lupa-asiassa: ks. [1.55](#155-rakennelma).
-- materialData ja exteriorData (ks. [1.28](#128-materiaalitiedot), [1.39](#139-ulkokuorentiedot)): Pakollisia kaikissa asioissa paitsi purkamislupa-asian toimenpiteen lajilla 05 (`quality__req_structure_section_material_data`, `quality__req_structure_section_exterior_data`); pakollisuus koskee myös rakentamislupa-asian päivitystä ja rakennuskohdeasiaa (rakennuksen osasta poiketen, ks. [1.27](#127-rakennuksenosa)). energyData (ks. [1.31](#131-energiatiedot)) ja buildingServicesEngineeringData (ks. [1.40](#140-talotekniikkatiedot)) ovat valinnaisia ja validoidaan, kun ne annetaan.
+- materialData (ks. [1.28](#128-materiaalitiedot)): Pakollinen kaikissa asioissa paitsi purkamislupa-asian toimenpiteen lajilla 05 (`quality__req_structure_section_material_data`); pakollisuus koskee myös rakentamislupa-asian päivitystä ja rakennuskohdeasiaa (rakennuksen osasta poiketen, ks. [1.27](#127-rakennuksenosa)).
+- exteriorData (ks. [1.39](#139-ulkokuorentiedot)), energyData (ks. [1.31](#131-energiatiedot)) ja buildingServicesEngineeringData (ks. [1.40](#140-talotekniikkatiedot)) ovat valinnaisia kaikissa asioissa ja validoidaan, kun ne annetaan.
 - structurePurpose: Pakollinen; arvon tulee olla koodiston `http://uri.suomi.fi/codelist/rytj/RakennelmanKayttotarkoitus` koodi.
 - equipment, constructionDesign, buildingInformationModel, specialDesign ja attachment (ks. [1.45](#145-rakennuksen-varuste), [1.60](#160-rakennussuunnitelma), [1.59](#159-rakennustietomalli), [1.61](#161-erityissuunnitelma), [1.62](#162-rakennusvalvonnan-liiteasiakirja)): Valinnaisia; annetut alkiot validoidaan. Rakennelman osalle ei vaadita rakennussuunnitelmaa tai rakennustietomallia.
 - partitionReason: Pakollinen; arvon tulee olla koodiston `rak-osittelun-laji` koodi. partitionDescription on valinnainen.
@@ -1743,7 +1760,7 @@ Englanninkielinen nimi: buildingAttachmentDocument
 | Julkisuusluokka                 | categoryOfPublicity                 | [koodisto](http://uri.suomi.fi/codelist/rytj/julkisuus)                                          | 1      | k    | k     | k   |
 | Saavutettavuus                  | accessibility                       | [Boolean](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#boolean)                 | 1      | k    | k     | k   |
 | Säilytysaika                    | retentionTime                       | [koodisto](http://uri.suomi.fi/codelist/rytj/sailytysaika)                                       | 1      | k    | k     | k   |
-| Vahvistuspäivämäärä             | confirmationDate                    | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 1      | k    | k     | k   |
+| Vahvistuspäivämäärä             | confirmationDate                    | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 0..1   | e    | e     | e   |
 | Asiakirjan päivämäärä           | documentDate                        | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 1      | k    | k     | k   |
 | Saapumispäivämäärä              | arrivedDate                         | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 0..1   | e    | e     | e   |
 | Asiasanat                       | descriptors                         | Descriptor (lista)                                                                               | 0..\*  | e    | e     | e   |
@@ -1766,7 +1783,7 @@ Englanninkielinen nimi: buildingAttachmentDocument
 - categoryOfPublicity: Pakollinen; arvon tulee olla koodiston `http://uri.suomi.fi/codelist/rytj/julkisuus` koodi.
 - accessibility: Pakollinen; arvo true tai false (`quality__req_property_not_empty`, kun puuttuu).
 - retentionTime: Pakollinen; arvon tulee olla koodiston `http://uri.suomi.fi/codelist/rytj/sailytysaika` koodi. Otsikkotason koodit eivät kelpaa (`quality__req_codelist_property_codevalue_title`, ks. Yleistä).
-- confirmationDate ja documentDate: Pakollisia (`quality__req_property_not_empty`). arrivedDate on valinnainen. Päivämäärien keskinäisiä tai ajankohtaan liittyviä sääntöjä ei ole.
+- documentDate: Pakollinen (`quality__req_property_not_empty`). confirmationDate ja arrivedDate ovat valinnaisia. Päivämäärien keskinäisiä tai ajankohtaan liittyviä sääntöjä ei ole.
 - descriptors: Valinnainen. Asiasanan descriptorIdentifier (asiasananTunnus), kun annettu, alkaa jollakin merkkijonoista `http://www.yso.fi/onto`, `http://paikkatiedot.fi/def` tai `http://tun.fi` (`quality__req_descriptoridentifier_form`); vocabulary (asiasanasto) ja descriptor (asiasana) ovat valinnaisia.
 - languages: Pakollinen, vähintään yksi arvo koodistosta `http://uri.suomi.fi/codelist/rytj/ryhtikielet`.
 - fileKey: Pakollinen, ei saa olla tyhjä uuid (`quality__req_property_not_empty`). Tiedoston tulee olla tallennettu tiedostorajapinnan kautta (`quality__req_filekey_not_found`), haittaohjelmatarkistuksen tulee olla valmis (`quality__req_file_not_declared_as_clean`) eikä tiedostoa saa olla todettu haittaohjelmaksi (`quality__req_file_declared_as_malware`). Sallitut tiedostomuodot ovat PDF ja TIFF (`quality__req_attachment_mimetype_pdf_tiff`); PDF-tiedoston sisällön tulee olla PDF-muotoinen (`quality__req_attachment_file_form`). Poikkeus: rakennustietomallin liitteen tiedoston tulee olla IFC (application/x-step) tai IFC-paketti (application/zip) (`quality__req_attachment_mimetype_ifc_ifczip`, ks. 1.59).
@@ -1958,7 +1975,7 @@ Englanninkielinen nimi: climateReport
 - usedCalculationSoftware, preparationDate, nameOfPreparer: Pakollisia (`quality__req_property_not_empty`).
 - assessmentPeriodLength, assessmentPeriodStartDate, assessmentPeriodEndDate: Valinnaisia. Arviointijakson pituuden ja päivämäärien keskinäistä yhdenmukaisuutta ei tarkisteta.
 - buildingPurposeForLowCarbonAssessment (ks. [1.68](#168-käyttötarkoitus-vähähiilisyyden-arvioinnissa)): Pakollinen, vähintään yksi alkio (`quality__req_property_not_empty`). Alkioista tasan yhden isPrimary-arvon tulee olla true (`quality__req_building_lowCarbonAssessment_primaryPurpose`).
-- buildingSiteCarbonFootprint (ks. [1.72](#172-rakennuspaikan-hiilijalanjälki)) ja buildingSiteCarbonHandprint (ks. [1.73](#173-rakennuspaikan-hiilikädenjälki)): Pakollisia (`quality__req_property_not_empty`). Niiden buildingSiteKey-arvon tulee olla sama kuin pyynnön rakennuspaikan (buildingSite) buildingSiteKey (`quality__req_carbon_footprint_buildingSite_exists_in_request`, `quality__req_carbon_handprint_buildingSite_exists_in_request`); tarkistus tehdään, kun ilmastoselvityksessä on vähintään yksi käyttötarkoitus.
+- buildingSiteCarbonFootprint (ks. [1.72](#172-rakennuspaikan-hiilijalanjälki)) ja buildingSiteCarbonHandprint (ks. [1.73](#173-rakennuspaikan-hiilikädenjälki)): Pakollisia (`quality__req_property_not_empty`). Kun pyynnön rakentamislupaAsialle tai rakennuskohdeAsialle annetaan buildingSite, molempien buildingSiteKey on pakollinen ja sen tulee vastata buildingSite.buildingSiteKey-arvoa. Ilman rakennuspaikkaa molemmat buildingSiteKey-viittaukset jätetään pois (`quality__req_carbon_footprint_buildingSite_exists_in_request`, `quality__req_carbon_handprint_buildingSite_exists_in_request`); tarkistus tehdään, kun ilmastoselvityksessä on vähintään yksi käyttötarkoitus.
 
 ## 1.70. Rakennuksen hiilijalanjälki
 
@@ -2015,7 +2032,7 @@ Englanninkielinen nimi: buildingSiteCarbonFootprint
 | Nimi                               | Name                                 | Tyyppi                                                                           | Toist. | Lupa | Kohde | DVV |
 | ---------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------- | ------ | ---- | ----- | --- |
 | Tunnus                             | buildingSiteCarbonFootprintKey       | uuid                                                                             | 1      | k    | k     | 0   |
-| Rakennuspaikan tunnus              | buildingSiteKey                      | uuid                                                                             | 1      | k    | k     | 0   |
+| Rakennuspaikan tunnus              | buildingSiteKey                      | uuid                                                                             | 0..1   | k    | ?     | 0   |
 | A1-A3 Rakennustuotteiden valmistus | a1_A3ManufacturingOfBuildingProducts | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal) | 1      | k    | k     | 0   |
 | A4 Kuljetukset                     | a4Transports                         | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal) | 1      | k    | k     | 0   |
 | A5 Työmaatoiminnot                 | a5ConstructionSiteOperations         | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal) | 1      | k    | k     | 0   |
@@ -2034,7 +2051,7 @@ Englanninkielinen nimi: buildingSiteCarbonFootprint
 
 - Rakennuspaikan hiilijalanjälki on ilmastoselvityksen (ks. [1.69](#169-ilmastoselvitys)) attribuutti buildingSiteCarbonFootprint; merkinnät koskevat kenttiä, kun ilmastoselvitys annetaan. DVV:n lupa-asiassa ilmastoselvitystä ei lähetetä.
 - buildingSiteCarbonFootprintKey: Ei saa olla tyhjä uuid (`quality__req_property_not_empty`).
-- buildingSiteKey: Ei saa olla tyhjä uuid (`quality__req_property_not_empty`). Arvon tulee olla sama kuin pyynnön rakennuspaikan (buildingSite) buildingSiteKey (`quality__req_carbon_footprint_buildingSite_exists_in_request`).
+- buildingSiteKey: Pakollinen, kun pyynnön rakentamislupaAsialle tai rakennuskohdeAsialle annetaan buildingSite. Arvon tulee olla sama kuin buildingSite.buildingSiteKey (`quality__req_carbon_footprint_buildingSite_exists_in_request`). Ilman rakennuspaikkaa viittaus jätetään pois. Annettu arvo ei saa olla tyhjä uuid (`quality__req_property_not_empty`).
 - Elinkaaren vaiheiden arvot (mukaan lukien b3Repair) ja totalCarbonFootprint: Pakollisia desimaalilukuja; sisältö vastaa rakennuksen hiilijalanjälkeä (ks. [1.70](#170-rakennuksen-hiilijalanjälki)).
 
 ## 1.73. Rakennuspaikan hiilikädenjälki
@@ -2044,7 +2061,7 @@ Englanninkielinen nimi: buildingSiteCarbonHandprint
 | Nimi                                       | Name                           | Tyyppi                                                                           | Toist. | Lupa | Kohde | DVV |
 | ------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------- | ------ | ---- | ----- | --- |
 | Tunnus                                     | buildingSiteCarbonHandprintKey | uuid                                                                             | 1      | k    | k     | 0   |
-| Rakennuspaikan tunnus                      | buildingSiteKey                | uuid                                                                             | 1      | k    | k     | 0   |
+| Rakennuspaikan tunnus                      | buildingSiteKey                | uuid                                                                             | 0..1   | k    | ?     | 0   |
 | Karbonatisoituminen                        | carbonation                    | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal) | 1      | k    | k     | 0   |
 | Kierrätys                                  | recycling                      | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal) | 1      | k    | k     | 0   |
 | Tuotteiden hiilivarastovaikutus            | carbonStorageEffectOfProducts  | [Decimal](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#Decimal) | 1      | k    | k     | 0   |
@@ -2055,7 +2072,7 @@ Englanninkielinen nimi: buildingSiteCarbonHandprint
 
 - Rakennuspaikan hiilikädenjälki on ilmastoselvityksen (ks. [1.69](#169-ilmastoselvitys)) attribuutti buildingSiteCarbonHandprint; merkinnät koskevat kenttiä, kun ilmastoselvitys annetaan. DVV:n lupa-asiassa ilmastoselvitystä ei lähetetä.
 - buildingSiteCarbonHandprintKey: Ei saa olla tyhjä uuid (`quality__req_property_not_empty`).
-- buildingSiteKey: Ei saa olla tyhjä uuid (`quality__req_property_not_empty`). Arvon tulee olla sama kuin pyynnön rakennuspaikan (buildingSite) buildingSiteKey (`quality__req_carbon_handprint_buildingSite_exists_in_request`).
+- buildingSiteKey: Pakollinen, kun pyynnön rakentamislupaAsialle tai rakennuskohdeAsialle annetaan buildingSite. Arvon tulee olla sama kuin buildingSite.buildingSiteKey (`quality__req_carbon_handprint_buildingSite_exists_in_request`). Ilman rakennuspaikkaa viittaus jätetään pois. Annettu arvo ei saa olla tyhjä uuid (`quality__req_property_not_empty`).
 - carbonation, recycling, carbonStorageEffectOfProducts, amountOfReusableMaterial, excessRenewableEnergy: Pakollisia desimaalilukuja (`quality__req_property_not_null`); sisältö vastaa rakennuksen hiilikädenjälkeä (ks. [1.71](#171-rakennuksen-hiilikädenjälki)).
 
 ## 1.74. Raja-arvoista poikkeamisen peruste
@@ -2171,7 +2188,7 @@ Englanninkielinen nimi: landscapeWorkPermitIssue
 - dateOfInitiation: Ei tulevaisuudessa eikä päätöksen antopäivämäärää (dateOfDecision) myöhäisempi.
 - lifeCycleState: Arvo 4 sekä uudessa lupa-asiassa että päivityksessä (`quality__req_builtenviromentPermitMatter_lifeCycleState`).
 - municipalityNumber: 3 numeroa, ei 000.
-- landscapeWorkPermitApplication, landscapeWorkPermitDecision: ks. kohdat 1.79 ja 1.80. Päätöksen, jatkoaikapäätösten ja muutoslupien relatedApplication, kun se on annettu, tulee vastata saman pyynnön jonkin hakemuksen avainta (landscapeWorkPermitApplicationKey).
+- landscapeWorkPermitApplication, landscapeWorkPermitDecision: ks. kohdat 1.79 ja 1.80. Päätöksen, jatkoaikapäätösten ja muutoslupien relatedApplication on pakollinen ja sen tulee vastata saman pyynnön jonkin hakemuksen avainta (landscapeWorkPermitApplicationKey).
 - Päivitys, kun updateType = 02: validoidaan koko sanoma, ei vain päätöstä; hakemukset, päätös, rakennuspaikka ja rakentamistoimenpide ovat siis pakollisia myös muutoksenhaussa.
 - extensionDecision: Päivityksessä pakollinen, kun updateType = 03 (`quality__req_permitIssue_extensionDecision`). Alkioiden sisältöä ei validoida maisematyölupa-asiassa (ks. kohta 1.10).
 - changePermit: Päivityksessä pakollinen, kun updateType = 05 (`quality__req_permitIssue_changePermit`). Alkioiden sisältöä ei validoida maisematyölupa-asiassa (ks. kohta 1.11).
@@ -2235,7 +2252,7 @@ Englanninkielinen nimi: landscapeWorkPermitDecision
 | [RakennustyötValmistuttavaJatkoaAsti](https://iri.suomi.fi/model/raklu/jatkoajanpaivamaara)                   | constructionToBeCompletedByExtension | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 0..1   | e              |
 | [HankkeeseenRyhtyvä](https://iri.suomi.fi/model/raklu/rakentamishankkeeseenryhtyva-1)                         | engagingParty                        | [HankkeeseenRyhtyvä](#123-hankkeeseen-ryhtyvä)                                                   | 1..\*  | k              |
 | Päätös voimassa asti                                                                                          | decisionInForceUntil                 | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 1      | k              |
-| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 0..1   | e              |
+| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 1      | k              |
 
 **Ehto/huomio**
 
@@ -2251,7 +2268,7 @@ Englanninkielinen nimi: landscapeWorkPermitDecision
 - decisionInForceUntil: Pakollinen; sama tai myöhäisempi kuin decisionDate (`quality__req_date_after`).
 - engagingParty: Aina vähintään yksi, myös kun updateType = 02. Elementtisäännöt ks. kohta 1.23.
 - relatedPermit: Jokaisen tunnuksen tulee löytyä Ryhdistä (lupa-rajapinta).
-- relatedApplication: Ei pakollinen. Jos annettu, tulee vastata saman pyynnön hakemuksen avainta (landscapeWorkPermitApplicationKey).
+- relatedApplication: Pakollinen. Tulee vastata saman pyynnön hakemuksen avainta (landscapeWorkPermitApplicationKey).
 
 ## 1.81. Erityistä toimintaa varten rakennettava alue
 
@@ -2290,7 +2307,7 @@ Englanninkielinen nimi: areaToBeBuiltForSpecificActivities
 - networkConnection: Alkioiden säännöt ks. kohta 1.42.
 - completionDate: Rakentamislupa-asiassa valmiin alueen completionDate on pakollinen, kun rakentamistoimenpiteellä on completionDate (`quality__req_on_permit_completion_areatobebuiltforspecificactivities_completion_date_exists_in_request`). Maisematyölupa-asiassa ja rakennuskohdeasiassa sitä ei vaadita.
 - temporary, demolitionDeadline: temporary on pakollinen. demolitionDeadline on pakollinen, kun temporary = true, eikä se saa olla kuluvaa päivää aikaisempi.
-- buildingObjectType: Pakollinen. Uudessa rakentamislupa-asiassa arvon tulee olla 1 (`quality__req_BuildingObject_typeOfBuildingObject`) ja rakennuskohdeasiassa 2 (`quality__req_buildingSection_BuildingObjectType_buildingObject`). Maisematyölupa-asiassa arvoa ei rajoiteta.
+- buildingObjectType: Pakollinen. finishedAreaToBeBuiltForSpecificActivities-kentässä arvon tulee olla aina 2 asian lajista riippumatta (`quality__req_buildingSection_BuildingObjectType_finished`; rakennuskohdeAsian luonnissa myös `quality__req_buildingSection_BuildingObjectType_buildingObject`). areaToBeBuiltForSpecificActivities-kentässä uuden rakentamislupa-asian arvo on 1 (`quality__req_BuildingObject_typeOfBuildingObject`). Maisematyölupa-asian hankealueen arvoa ei rajoiteta.
 - location: Pakollinen (`quality__req_property_not_empty`); säännöt ks. kohta 1.63.
 - administrativeLocationUnit, decisionAdministrativeLocationUnit: administrativeLocationUnit on aina pakollinen. decisionAdministrativeLocationUnit on pakollinen lupa-asiassa myös valmiilla alueella (`quality__req_area_to_be_built_for_specific_activities_decision_administrative_location_unit_with_permit`) ja ei pakollinen rakennuskohdeasiassa. Säännöt ks. kohta 1.26.
 - buildingObjectOwner: Vähintään yksi; alkioiden säännöt ks. kohta 1.64.
@@ -2386,7 +2403,7 @@ Englanninkielinen nimi: deviationPermitDecision
 | päättäjänNimi                                                                                                 | decisionMakerName                    | [LanguageString](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#LanguageString)   | 1      | k              |
 | päätös voimassa asti                                                                                          | decisionInForceUntil                 | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 1      | k              |
 | [HankkeeseenRyhtyvä](https://iri.suomi.fi/model/raklu/rakentamishankkeeseenryhtyva-1)                         | engagingParty                        | [HankkeeseenRyhtyvä](#123-hankkeeseen-ryhtyvä)                                                   | 1..\*  | k              |
-| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 0..1   | e              |
+| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 1      | k              |
 | Raukeamispäivä                                                                                                | expiryDate                           | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/#paivamaara)                 | 0..1   | e              |
 
 **Ehto/huomio**
@@ -2403,7 +2420,7 @@ Englanninkielinen nimi: deviationPermitDecision
 - engagingParty: Vähintään yksi (`quality__req_property_not_empty`), myös kun päätös on evätty. Elementtisäännöt ks. kohta [1.23](#123-hankkeeseen-ryhtyvä).
 - acceptedDeviation, permitRegulation, guidingStatute: Valinnaisia; säännöt kohdissa [1.9](#19-määräyksestäpoikkeaminen), [1.7](#17-lupamääräys) ja [1.8](#18-säädösviite). Evätyssä päätöksessä (lifeCycleState = 12) acceptedDeviation voi olla tyhjä.
 - relatedPermit: Jokaisen tunnuksen tulee löytyä Ryhdistä (`quality__req_decision_relatedPermit_missing`).
-- relatedApplication: Ei pakollinen. Jos annettu, tulee vastata saman pyynnön hakemuksen deviationPermitApplicationKey-arvoa.
+- relatedApplication: Pakollinen. Tulee vastata saman pyynnön hakemuksen deviationPermitApplicationKey-arvoa.
 - expiryDate: Ei validointia.
 
 ## 1.85. PoikkeamisenKohde
@@ -2528,7 +2545,7 @@ Englanninkielinen nimi: demolitionDecision
 | RakennustyötAloitettavaJatkoaAsti                                                                             | constructionToBeStartedByExtension   | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/)                            | 0..1   | e            |
 | [RakennustyötValmistuttavaJatkoaAsti](https://iri.suomi.fi/model/raklu/jatkoajanpaivamaara)                   | constructionToBeCompletedByExtension | [Date](https://ryhti.syke.fi/ohjeet-ja-tuki/tietomallit/tietotyypit/)                            | 0..1   | e            |
 | [HankkeeseenRyhtyvä](https://iri.suomi.fi/model/raklu/rakentamishankkeeseenryhtyva-1)                         | engagingParty                        | [HankkeeseenRyhtyvä](#123-hankkeeseen-ryhtyvä)                                                   | 1..\*  | k            |
-| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 0..1   | e            |
+| liittyväHakemus                                                                                               | relatedApplication                   | uuid                                                                                             | 1      | k            |
 
 **Ehto/huomio**
 
@@ -2544,4 +2561,4 @@ Englanninkielinen nimi: demolitionDecision
 - constructionToBeStartedByExtension ja constructionToBeCompletedByExtension: Valinnaisia; suhdetta alkuperäisiin päivämääriin ei validoida, eikä updateType = 03 tee niistä pakollisia purkamislupa-asiassa.
 - engagingParty: Aina vähintään yksi. Elementtisäännöt ks. kohta [1.23](#123-hankkeeseen-ryhtyvä).
 - relatedPermit: Tunnusten olemassaoloa ei tarkisteta purkamislupa-asiassa.
-- relatedApplication: Ei pakollinen. Jos annettu, tulee vastata saman pyynnön purkamislupahakemuksen demolitionPermitApplicationKey-arvoa.
+- relatedApplication: Pakollinen. Tulee vastata saman pyynnön purkamislupahakemuksen demolitionPermitApplicationKey-arvoa.
