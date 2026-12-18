@@ -6331,7 +6331,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Tonttijakotontit joille kulkuyhteys"
+            "description": "Tonttijakotontit (2D tai 3D) joille kulkuyhteys"
           }
         },
         "additionalProperties": false,
@@ -6487,9 +6487,7 @@
         "required": [
           "bindingPlotDivisionKey",
           "boundaryPoints",
-          "geographicalArea",
-          "periodOfValidity",
-          "plotDivisionPlots"
+          "periodOfValidity"
         ],
         "type": "object",
         "properties": {
@@ -6512,12 +6510,20 @@
             "nullable": true
           },
           "plotDivisionPlots": {
-            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlotDivisionPlot"
             },
-            "description": "Tonttijakotontit"
+            "description": "Tonttijakotontit",
+            "nullable": true
+          },
+          "plotDivisionPlots3d": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlotDivisionPlot3d"
+            },
+            "description": "3D-tonttijakotontit",
+            "nullable": true
           },
           "periodOfValidity": {
             "allOf": [
@@ -6526,14 +6532,6 @@
               }
             ],
             "description": "Voimassaolo aika"
-          },
-          "geographicalArea": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RyhtiGeometry"
-              }
-            ],
-            "description": "Aluerajaus"
           },
           "boundaryPoints": {
             "minItems": 3,
@@ -6748,6 +6746,14 @@
               "type": "string"
             },
             "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/plotdivisionplot/{plotdivisionplotkey}) kumoutuviin tonttijakotontteihin.",
+            "nullable": true
+          },
+          "cancelledPlotDivisionPlot3dUris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/plotdivisionplot3d/{plotdivisionplot3dkey}) kumoutuviin 3D-tonttijakotontteihin.",
             "nullable": true
           }
         },
@@ -9399,8 +9405,6 @@
       },
       "MotherProperty": {
         "required": [
-          "containedArea",
-          "fullyIncluded",
           "motherPropertyKey"
         ],
         "type": "object",
@@ -9428,11 +9432,8 @@
                 "$ref": "#/components/schemas/PositiveNumericValue"
               }
             ],
-            "description": "Sisältyvä pinta-ala"
-          },
-          "fullyIncluded": {
-            "type": "boolean",
-            "description": "Sisältyy kokonaan"
+            "description": "Sisältyvä pinta-ala",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -10229,7 +10230,8 @@
       },
       "PlanEffectsPlot": {
         "required": [
-          "notInAccordanceWithPlan"
+          "notInAccordanceWithPlan",
+          "plotDivisionPlotKey"
         ],
         "type": "object",
         "properties": {
@@ -10279,8 +10281,9 @@
             "nullable": true
           },
           "plotDivisionPlotKey": {
+            "minLength": 1,
             "type": "string",
-            "description": "Tonttijakotontin tunniste (PlotDivisionPlotKey), johon kaavan vaikutus kohdistuu.\r\nPakollinen",
+            "description": "Tonttijakotontin (2D tai 3D) tunniste, johon kaavan vaikutus kohdistuu.",
             "format": "uuid"
           }
         },
@@ -11969,9 +11972,9 @@
       },
       "PlotDivisionPlot": {
         "required": [
+          "area",
           "areaReservationLetterIdentifier",
           "areaReservations",
-          "geometry",
           "motherProperties",
           "plotDivisionPlotIdentifier",
           "plotDivisionPlotKey",
@@ -11984,33 +11987,10 @@
             "description": "Tonttijakotontin avain",
             "format": "uuid"
           },
-          "plotDivisionPlotUri": {
-            "type": "string",
-            "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/plotdivisionplot/{guid})",
-            "readOnly": true
-          },
           "plotDivisionPlotIdentifier": {
             "minLength": 1,
             "type": "string",
             "description": "Tonttijakotontin tunnus"
-          },
-          "area": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PositiveNumericValue"
-              }
-            ],
-            "description": "Pinta-ala",
-            "nullable": true
-          },
-          "projectedArea": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PositiveNumericValue"
-              }
-            ],
-            "description": "Projisoitu pinta-ala",
-            "nullable": true
           },
           "areaReservations": {
             "minItems": 1,
@@ -12290,20 +12270,19 @@
             },
             "description": "Aluvaraukset"
           },
+          "areaReservationTitle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LanguageString"
+              }
+            ],
+            "description": "Lokalisoitu merkkijono-luokka eri kielille. Lisää vähintään yksi kieli.",
+            "nullable": true
+          },
           "areaReservationLetterIdentifier": {
             "minLength": 1,
             "type": "string",
             "description": "Aluevarauksen kirjaintunnus"
-          },
-          "volumeOfBuilding": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PositiveNumericValue"
-              }
-            ],
-            "description": "Rakentamisen määrä (vanhentunut, käytä PermittedBuildingArea tai PermittedBuildingVolume)",
-            "nullable": true,
-            "deprecated": true
           },
           "permittedBuildingArea": {
             "allOf": [
@@ -12331,10 +12310,396 @@
             },
             "description": "Muodostajakiinteistöt"
           },
-          "relationToBasicProperty": {
-            "type": "string",
-            "description": "Suhde peruskiinteistöön. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/RY_SuhdePeruskiinteistoon\" />",
+          "relatedPlans": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelatedPlan"
+            },
+            "description": "Liittyvät kaavat"
+          },
+          "geometry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RyhtiGeometry"
+              }
+            ],
+            "description": "Geometria",
             "nullable": true
+          },
+          "areaReservationRegulationGroupUris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/planregulationgroup/{planregulationgroupkey}) aluevarauksen määräysryhmään.",
+            "nullable": true
+          },
+          "volumeOfBuildingRegulationGroupUris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/planregulationgroup/{planregulationgroupkey}) rakentamisen määrän määräysryhmään.",
+            "nullable": true
+          },
+          "plotDivisionPlotUri": {
+            "type": "string",
+            "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/plotdivisionplot/{guid})",
+            "readOnly": true
+          },
+          "area": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositiveNumericValue"
+              }
+            ],
+            "description": "Pinta-ala"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlotDivisionPlot3d": {
+        "required": [
+          "areaReservationLetterIdentifier",
+          "areaReservations",
+          "motherProperties",
+          "plotDivisionPlotIdentifier",
+          "plotDivisionPlotKey",
+          "projectedArea",
+          "relatedPlans",
+          "relationToBasicProperty",
+          "verticalLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "plotDivisionPlotKey": {
+            "type": "string",
+            "description": "Tonttijakotontin avain",
+            "format": "uuid"
+          },
+          "plotDivisionPlotIdentifier": {
+            "minLength": 1,
+            "type": "string",
+            "description": "Tonttijakotontin tunnus"
+          },
+          "areaReservations": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "enum": [
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asumisenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asuinpientaloalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/erillistenAsuinpientalojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rivitalojenJaMuidenKytkettyjenAsuinpientalojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asuinkerrostaloalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asumistaPalvelevaYhteiskayttoinenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maatilanTalouskeskuksenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kylaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/taajamatoimintojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/keskustatoimintojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/keskustatoimintojenAlakeskus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tyopaikkojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/toimitilojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/toimistorakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/palvelujenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/liikerakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/myymalarakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vahittaiskaupanSuuryksikko",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vahittaiskaupanMyymalakeskittyma",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/huviJaViihdeRakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/yleistenRakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/hoitoalanRakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/museorakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/urheiluJaLiikuntaRakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kulttuurirakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/uskonnollistenYhteisojenRakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/opetusrakennustenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/teollisuusalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/varastoalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vapaaAjanAsumisenJaMatkailunAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vapaaAjanAsumisenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/matkailupalvelujenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/leirintaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asuntovaunualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/siirtolapuutarhaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/palstaviljelyalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/viheralue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/virkistysalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/lahivirkistysalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/uimaranta",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/puisto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/leikkipuisto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/leikkiJaOleskelualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/urheiluJaVirkistyspalvelujenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/retkeilyJaUlkoiluAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ulkoiluTaiVirkistysReitti",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/viheryhteys",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ekologisenKompensaationAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/istutettavaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/puuTaiPuurivi",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vihertehokkuus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaJaMetsatalousAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaJaMetsatalousalueJollaErityistaUlkoilunOhjaamistarvetta",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaJaMetsatalousalueJollaErityisiaYmparistoarvoja",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maatalousalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pelto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/metsatalousalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kotielaintaloudenSuuryksikonAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/puutarhaJaKasvihuoneAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/poronhoitoalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/erityisalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/energiahuollonAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tuulivoimalaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/aurinkovoimalaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaAinestenOttoalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/turvetuotantoalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaivosalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaAinestenVastaanottoTaiLajitysAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/jatteenkasittelyalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ampumarataAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/puolustusvoimienAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/moottoriurheilualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/mastoalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/yhdyskuntateknisenHuollonAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/JohtoPutkiTaiLinja",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/sahkolinja",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaasulinja",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vesijohtoTaiViemari",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/hulevesienHallintaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/jatehuollonAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kiertotaloudenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ymparistohairionTorjunnanRakenne",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/melueste",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tulvapenger",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suojaviheralue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/hautausmaa",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/liikennealue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaliikenteenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maantie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maantienNakemaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maantienSuojaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/moottoriTaiMoottoriliikenneTie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaksiajoratainenTieTaiKatu",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/valtatie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kantatie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/seututie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/yhdystie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/katu",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/paakatu",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kokoojakatu",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/hidaskatu",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pihakatu",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kadunOsaJollaOnAjoneuvoliittymakielto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ajoyhteys",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ajoluiska",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/huoltoajoalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/liittyma",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suuntaisliittyma",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/eritasoliittyma",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/liikennetunneli",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/eritasoristeys",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ylikulku",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/alikulku",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/katuaukioTaiTori",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/moottorikelkkailureitti",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pyorailyalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/jalankulkualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pysakoinninAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pysakointilaitostenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/huoltoasemaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/polttoaineenJakeluasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/raideliikenteenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rautatienNakemaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rautatienSuojaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/paarata",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/yhdysrata",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/sivurata",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaupunkirata",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/metro",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/raitiotie",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/varikko",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/terminaalialue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/henkiloliikenteenTerminaalialue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/linjaAutoasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/raideliikenteenAsemaTaiSeisake",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pysakki",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tavaraliikenteenTerminaalialue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/joukkoliikenteenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/lentoliikenteenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vesiliikenteenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/satama-alue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/venesatama",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/venevalkama",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kanava",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vesivayla",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/laivavayla",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/venevayla",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/lossiTaiLauttaYhteys",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vesialue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pohjavesialue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ymparistoarvojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suojelualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/luonnonsuojelualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/natura2000VerkostonAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennussuojelualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennusperinnonSuojelemisestaAnnetunLainNojallaSuojeltuRakennus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/valtionOmistamienRakennustenSuojelustaAnnetunAsetuksenNojallaSuojeltuRakennus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suojeltuKirkollinenRakennus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suojeltuOrtodoksinenKirkkoTaiRukoushuone",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/muinaismuistoAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/luontoarvoiltaanArvokasAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/luonnonMonimuotoisuudenKannaltaErityisenTarkeaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/luonnonRauhanKannaltaTarkeaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/arvokasGeologinenMuodostuma",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kulttuuriymparistoarvojenAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/merkittavaRakennettuKulttuuriymparisto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/arkeologinenKohde",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/historiallinenKohde",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaupunkiTaiKylakuvallisestiArvokasAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/unesconMaailmanperintokohde",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/saamelaiskulttuurinKannaltaTarkeaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maisemallisestiArvokasAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maisemanhoitoalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/valtakunnallisestiArvokasMaisemaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kansallinenKaupunkipuisto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ymparistohairioalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/melualue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tarinaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tulvariskialue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/radonriskialue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pilaantunutMaaAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vaaraAlue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suojavyohyke",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/konsultointivyohyke",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaupunginTaiKunnanosa",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kunnanTaiKaupunginOsa",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/korttelialueTaiKorttelialueenOsa",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennuspaikka",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/sitovanTonttijaonMukainenTontti",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ohjeellinenRakennuspaikka",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennusala",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennusalaJolleSaaSijoittaaTalousrakennuksen",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennusalaJolleSaaSijoittaaSaunan",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennusalanSivuJotaKoskeeTarkempiMaarays",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennusalanSivuJohonRakennusOnRakennettavaKiinni",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennuksenSivuJossaSuoraUloskayntiPorrashuoneista",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ikkunatonSeina",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennukseenJatettavaKulkuaukko",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/uloke",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennuksenHarjanSuunta",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/valokatteinenTila",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/alueJotaKoskeeKehittamisperiaate",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/yhdyskuntarakenteenLaajenemissuunta",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kehittamisvyohyke",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/selvitysalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kehittamisalue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suunnittelutarvealue",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/nimisto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kadunTaiTienNimi",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/torinTaiKatuaukionNimi",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/puistonTaiMuunYleisenAlueenNimi",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaupunginTaiKunnanosanNimi",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/aluetunnukset",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/korttelinNumero",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tontinTaiRakennuspaikanNumero",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kaupunginTaiKunnanosanNumero",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakentamisenMaara",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/sallittuKerrosala",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/sallittuRakennustilavuus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tehokkuusluku",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakentamisenSuhdeAlueenPintaAlaan",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/valjyysluku",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maanpaallinenKerroslukuLuku",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maanpaallinenKerroslukuArvovali",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maanalainenKerroslukuLuku",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maanalainenKerroslukuArvovali",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kellarinSallittuOsuusKerrosalasta",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/ullakonSallittuOsuusKerrosalasta",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/asuntojenMaara",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennuspaikkojenMaara",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tuulivoimaloidenMaara",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/korkeusasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maanpinnanKorkeusasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/vesikatonYlimmanKohdanKorkeusasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/julkisivupinnanJaVesikatonLeikkauskohdanKorkeusasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/julkisivunEnimmaiskorkeus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennustenRakenteidenJaLaitteidenYlinKorkeusasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/alinPainovoimainenViemarointitaso",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakennustenRakenteidenJaLaitteidenAlinKorkeusasema",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kosteudelleAlttiidenRakenteidenAlinRakentamiskorkeus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/tuulivoimalanEnimmaiskorkeus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakentamisenTapa",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kattokaltevuus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/aaneneristavyys",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/liikenteenSuureet",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pysakoinninMaara",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/autopaikkojenMaara",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/autopaikkojenMaaraAsuntoaKohden",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kerrosneliomaaraYhtaAutopaikkaaKohden",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pyorapaikkojenMaara",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/pyorapaikkojenMaaraAsuntoaKohden",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/kerrosneliomaaraYhtaPyorapaikkaaKohden",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/sanallinenMaarays",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakentamisrajoitusYleiskaava",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakentamisrajoitusMaakuntakaava",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaraAikainenRakentamisrajoitus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/toimenpiderajoitus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/maaraAikainenKieltoRakennuksenRakentamiseksi",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suunnittelumaarays",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/rakentamismaarays",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/suojelumaarays",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/talousrakennus",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/sauna",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/paivakoti",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/valtakunnallisestiMerkittavaRakennettuKulttuuriymparisto",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/valtakunnallisestiMerkittavaArkeologinenKohde",
+                "http://uri.suomi.fi/codelist/rytj/RY_Kaavamaarayslaji/code/muuArkeologinenKohde"
+              ],
+              "type": "string"
+            },
+            "description": "Aluvaraukset"
+          },
+          "areaReservationTitle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LanguageString"
+              }
+            ],
+            "description": "Lokalisoitu merkkijono-luokka eri kielille. Lisää vähintään yksi kieli.",
+            "nullable": true
+          },
+          "areaReservationLetterIdentifier": {
+            "minLength": 1,
+            "type": "string",
+            "description": "Aluevarauksen kirjaintunnus"
+          },
+          "permittedBuildingArea": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositiveNumericValue"
+              }
+            ],
+            "description": "Sallittu rakennusala (m²)",
+            "nullable": true
+          },
+          "permittedBuildingVolume": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositiveNumericValue"
+              }
+            ],
+            "description": "Sallittu rakennustilavuus (m³)",
+            "nullable": true
+          },
+          "motherProperties": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MotherProperty"
+            },
+            "description": "Muodostajakiinteistöt"
           },
           "relatedPlans": {
             "minItems": 1,
@@ -12350,7 +12715,37 @@
                 "$ref": "#/components/schemas/RyhtiGeometry"
               }
             ],
-            "description": "Geometria"
+            "description": "Geometria",
+            "nullable": true
+          },
+          "areaReservationRegulationGroupUris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/planregulationgroup/{planregulationgroupkey}) aluevarauksen määräysryhmään.",
+            "nullable": true
+          },
+          "volumeOfBuildingRegulationGroupUris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/planregulationgroup/{planregulationgroupkey}) rakentamisen määrän määräysryhmään.",
+            "nullable": true
+          },
+          "plotDivisionPlot3dUri": {
+            "type": "string",
+            "description": "Luokan pysyvä URI -muotoinen viittaustunniste (https://uri.rakennetunymparistontietojarjestelma.fi/plotdivisionplot3d/{guid})",
+            "readOnly": true
+          },
+          "projectedArea": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PositiveNumericValue"
+              }
+            ],
+            "description": "Projisoitu pinta-ala"
           },
           "verticalLimit": {
             "allOf": [
@@ -12358,23 +12753,20 @@
                 "$ref": "#/components/schemas/DecimalRange"
               }
             ],
-            "description": "Pystysuuntainen rajaus",
-            "nullable": true
+            "description": "Pystysuuntainen rajaus"
           },
-          "areaReservationRegulationUris": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/planregulation/{planregulationkey}) kaavassa osoitettuun aluevarauksen kaavamääräykseen.",
-            "nullable": true
+          "relationToBasicProperty": {
+            "minLength": 1,
+            "type": "string",
+            "description": "Suhde peruskiinteistöön. Käytetään koodistoa <a href=\"http://uri.suomi.fi/codelist/rytj/RY_SuhdePeruskiinteistoon\" />"
           },
-          "volumeOfBuildingRegulationUris": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Viittaustunnus (https://uri.rakennetunymparistontietojarjestelma.fi/planregulation/{planregulationkey}) kaavassa osoitettuun rakentamisen määrän kaavamääräykseen.",
+          "geometry3d": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RyhtiGeometry3d"
+              }
+            ],
+            "description": "Kolmiulotteinen geometria",
             "nullable": true
           }
         },
@@ -12836,6 +13228,42 @@
               }
             ],
             "description": "Geometria GeoJSON rakenteella: https://geojson.org/"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RyhtiGeometry3d": {
+        "required": [
+          "geometryData3d",
+          "srid3d"
+        ],
+        "type": "object",
+        "properties": {
+          "srid3d": {
+            "enum": [
+              "3067",
+              "3873",
+              "3874",
+              "3875",
+              "3876",
+              "3877",
+              "3878",
+              "3879",
+              "3880",
+              "3881",
+              "3882",
+              "3883",
+              "3884",
+              "3885",
+              "4326"
+            ],
+            "type": "string",
+            "description": "Gauss Krüger projektio; SRID koodi; SRID nimi\r\n\r\n   19;3873;ETRS89 / GK19FIN EPSG:3873\r\n\r\n   20;3874;ETRS89 / GK20FIN EPSG:3874\r\n\r\n   21;3875;ETRS89 / GK21FIN EPSG:3875\r\n\r\n   22;3876;ETRS89 / GK22FIN EPSG:3876\r\n\r\n   23;3877;ETRS89 / GK23FIN EPSG:3877\r\n\r\n   24;3878;ETRS89 / GK24FIN EPSG:3878\r\n\r\n   25;3879;ETRS89 / GK25FIN EPSG:3879\r\n\r\n   26;3880;ETRS89 / GK26FIN EPSG:3880\r\n\r\n   27;3881;ETRS89 / GK27FIN EPSG:3881\r\n\r\n   28;3882;ETRS89 / GK28FIN EPSG:3882\r\n\r\n   29;3883;ETRS89 / GK29FIN EPSG:3883\r\n\r\n   30;3884;ETRS89 / GK30FIN EPSG:3884\r\n\r\n   31;3885;ETRS89 / GK31FIN EPSG:3885\r\n\r\n   3067 TM35FIN\r\n"
+          },
+          "geometryData3d": {
+            "minLength": 1,
+            "type": "string",
+            "description": "3d-geometria wkt-string (POLYHEDRALSURFACE Z)"
           }
         },
         "additionalProperties": false
